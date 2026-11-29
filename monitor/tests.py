@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework.authtoken.models import Token
-
+from .roles import OPERATOR, set_role
 from .models import Alert, AlertThreshold, SensorNode
 from .services import save_reading
 
@@ -68,6 +68,7 @@ class ThresholdTests(TestCase):
 class ApiAlertTests(TestCase):
     def setUp(self):
         user = get_user_model().objects.create_user("official", password="x-pass-123")
+        set_role(user, OPERATOR)
         self.token = Token.objects.create(user=user)
         self.node = SensorNode.objects.create(node_id="Z1", name="Test Zone")
         AlertThreshold.objects.create(node=self.node, alert_distance_cm=30)

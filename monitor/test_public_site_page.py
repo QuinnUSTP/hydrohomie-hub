@@ -1,5 +1,5 @@
 from unittest.mock import patch
-
+from .roles import OPERATOR, set_role
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -13,7 +13,8 @@ PUBLISH_ON = dict(PUBLIC_PUBLISH_ENABLED=True, PUBLIC_SITE_URL="https://example.
 
 class PublicSitePageTests(TestCase):
     def setUp(self):
-        get_user_model().objects.create_user("official", password="x-pass-123")
+        user = get_user_model().objects.create_user("official", password="x-pass-123")
+        set_role(user, OPERATOR)
         self.node = SensorNode.objects.create(node_id="Z1", name="Zone 1")
 
     def login(self):

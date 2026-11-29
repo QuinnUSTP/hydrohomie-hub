@@ -4,7 +4,7 @@ from django.urls import reverse
 from django.http import HttpRequest
 from .models import Alert, AlertThreshold, Announcement, Resident, SensorNode
 from .services import save_reading
-
+from .roles import OPERATOR, set_role
 PAGE_NAMES = [
     "dashboard",
     "thresholds",
@@ -20,6 +20,7 @@ PAGE_NAMES = [
 class PageTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user("official", password="x-pass-123")
+        set_role(self.user, OPERATOR)
         self.node = SensorNode.objects.create(node_id="Z1", name="Test Zone")
         self.threshold = AlertThreshold.objects.create(node=self.node, alert_distance_cm=30)
 
@@ -102,7 +103,8 @@ class PageTests(TestCase):
 
 class StatusApiTests(TestCase):
     def setUp(self):
-        get_user_model().objects.create_user("official", password="official")
+        user = get_user_model().objects.create_user("official", password="official")
+        set_role(user, OPERATOR)
         self.client.login(username="official", password="official")
         self.node = SensorNode.objects.create(node_id="Z1", name="Test Zone")
         AlertThreshold.objects.create(node=self.node, alert_distance_cm=30)

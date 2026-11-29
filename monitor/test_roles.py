@@ -58,8 +58,8 @@ class RoleAccessTests(TestCase):
         self.client.force_login(user_with(VIEWER))
         self.assertEqual(self.client.post(reverse("public-site-send")).status_code, 403)
 
-    def test_account_without_a_group_keeps_operator_access(self):
+    def test_account_without_a_group_has_no_access(self):
         user = User.objects.create_user("legacy", password="x-pass-123-long")
         self.client.force_login(user)
-        self.assertEqual(self.client.get(reverse("thresholds")).status_code, 200)
-        self.assertEqual(self.client.get(reverse("node-add")).status_code, 403)
+        for name in ("dashboard", "thresholds", "node-add"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 403, name)

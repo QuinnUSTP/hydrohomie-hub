@@ -1,5 +1,5 @@
 from datetime import timedelta
-
+from .roles import OPERATOR, set_role
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -10,7 +10,9 @@ from .models import SensorNode
 
 class NodeHealthTests(TestCase):
     def setUp(self):
-        self.client.force_login(get_user_model().objects.create_user("op", password="x-pass-123"))
+        user = get_user_model().objects.create_user("op", password="x-pass-123")
+        set_role(user, OPERATOR)
+        self.client.force_login(user)
         now = timezone.now()
         SensorNode.objects.create(node_id="N1", name="Fresh", last_seen=now)
         SensorNode.objects.create(node_id="N2", name="Stale", last_seen=now - timedelta(minutes=10))

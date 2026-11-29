@@ -16,7 +16,7 @@ def role_of(user):
     for role in (ADMIN, OPERATOR, VIEWER):
         if role in names:
             return role
-    return OPERATOR  # transitional: accounts without a group keep today's access
+    return None # transitional: accounts without a group keep today's access
 
 
 def set_role(user, role):
@@ -35,7 +35,7 @@ class RoleRequiredMixin(AccessMixin):
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return self.handle_no_permission()
-        if LEVEL[role_of(request.user)] < LEVEL[self.min_role]:
+        if LEVEL.get(role_of(request.user), 0) < LEVEL[self.min_role]:
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
 
