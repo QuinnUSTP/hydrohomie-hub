@@ -134,4 +134,3 @@ PUBLIC_PUBLISH_INTERVAL = int(os.getenv("PUBLIC_PUBLISH_INTERVAL", "30"))
 
 MESSAGE_TAGS = {message_constants.ERROR: "danger"}
 
-FIRST_RUN_SETUP = False
