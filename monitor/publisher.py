@@ -26,6 +26,7 @@ class PublishError(Exception):
     pass
 
 
+
 def endpoint():
     return settings.PUBLIC_SITE_URL.rstrip("/") + "/api/ingest/"
 
@@ -129,12 +130,15 @@ def build_snapshot(now=None):
 
 
 def send(payload, url, token, timeout=10):
+    parsed = urlparse(url)
+    if parsed.scheme not in ("https", "http") or not parsed.hostname:
+        raise PublishError("Public site address must start with https://")
     request = urllib.request.Request(
         url, data=json.dumps(payload).encode("utf-8"), method="POST",
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}",
                  "User-Agent": "HydroHomie-Hub/1"})
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with urllib.request.urlopen(request, timeout=timeout) as response:  # nosec B310 - scheme checked above
             if response.status != 200:
                 raise PublishError(f"Unexpected HTTP {response.status} from the public site")
     except urllib.error.HTTPError as exc:
@@ -167,3 +171,4 @@ def publish_once(now=None, sender=send):
     status.last_error = ""
     status.save()
     return True
+

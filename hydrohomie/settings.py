@@ -177,3 +177,5 @@ if HTTPS_ONLY:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
+HTTPS_ONLY = os.environ.get("HYDROHOMIE_HTTPS", "0") == "1" and "test" not in sys.argv
+

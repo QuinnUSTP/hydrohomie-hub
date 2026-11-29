@@ -57,7 +57,7 @@ def wait_for_web(timeout=45):
     end = time.time() + timeout
     while time.time() < end:
         try:
-            urllib.request.urlopen(f"http://127.0.0.1:{PORT}/robots.txt", timeout=2)
+            urllib.request.urlopen(f"http://127.0.0.1:{PORT}/robots.txt", timeout=2) # nosec B310 - fixed loopback URL
             return True
         except urllib.error.HTTPError:
             return True
