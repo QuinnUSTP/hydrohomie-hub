@@ -1,6 +1,7 @@
 from django.contrib.auth.mixins import AccessMixin
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 VIEWER, OPERATOR, ADMIN = "Viewer", "Operator", "Admin"
 LEVEL = {VIEWER: 1, OPERATOR: 2, ADMIN: 3}
@@ -56,3 +57,16 @@ def role_context(request):
     return {"role": role_of(request.user),
             "is_operator": level >= LEVEL[OPERATOR],
             "is_admin": level >= LEVEL[ADMIN]}
+    
+ROLE_CHOICES = [(VIEWER, "Viewer"), (OPERATOR, "Operator"), (ADMIN, "Admin")]
+
+
+class RoleAllowed(BasePermission):
+    """Viewers may read the API. Writing needs Operator or Admin."""
+
+    def has_permission(self, request, view):
+        role = role_of(request.user)
+        if role is None:
+            return False
+        needed = VIEWER if request.method in SAFE_METHODS else OPERATOR
+        return LEVEL[role] >= LEVEL[needed]

@@ -54,6 +54,7 @@ MIDDLEWARE = [
     "monitor.middleware.SecurityHeadersMiddleware",
     "monitor.setup_middleware.FirstRunSetupMiddleware",
     "axes.middleware.AxesMiddleware",
+    "monitor.audit.AuditMiddleware",
 ]
 
 ROOT_URLCONF = "hydrohomie.urls"

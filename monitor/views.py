@@ -1,5 +1,5 @@
 from datetime import timedelta
-
+from .roles import RoleAllowed
 from django.utils import timezone
 from rest_framework import generics
 from rest_framework.response import Response
@@ -19,11 +19,13 @@ RECENT_READINGS = 10
 
 
 class NodeListView(generics.ListAPIView):
+    permission_classes = [RoleAllowed]
     queryset = SensorNode.objects.all()
     serializer_class = SensorNodeSerializer
 
 
 class ReadingListCreateView(generics.ListCreateAPIView):
+    permission_classes = [RoleAllowed]
     serializer_class = SensorReadingSerializer
 
     def get_queryset(self):
@@ -43,6 +45,7 @@ class ReadingListCreateView(generics.ListCreateAPIView):
 
 
 class AlertListView(generics.ListAPIView):
+    permission_classes = [RoleAllowed]
     serializer_class = AlertSerializer
 
     def get_queryset(self):
@@ -54,6 +57,7 @@ class AlertListView(generics.ListAPIView):
 
 
 class StatusView(APIView):
+    permission_classes = [RoleAllowed]
     """One request that gives the dashboard everything it needs to redraw."""
 
     def get(self, request):

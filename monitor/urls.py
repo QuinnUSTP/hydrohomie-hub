@@ -30,4 +30,8 @@ urlpatterns = [
     path("dashboard/system/", pages.SystemStatusView.as_view(), name="system-status"),
     path("dashboard/settings/", pages.ControlSettingsView.as_view(), name="control-settings"),
     path("dashboard/system/", pages.SystemStatusView.as_view(), name="system-status"),
+    path("dashboard/users/", pages.UserListView.as_view(), name="users"),
+    path("dashboard/users/add/", pages.UserCreateView.as_view(), name="user-add"),
+    path("dashboard/users/<int:pk>/edit/", pages.UserEditView.as_view(), name="user-edit"),
+    path("dashboard/audit/", pages.AuditLogView.as_view(), name="audit-log"),
 ]

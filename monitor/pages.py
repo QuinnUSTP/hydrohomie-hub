@@ -18,7 +18,10 @@ from .models import Alert
 from .publisher import OFFLINE_AFTER
 from . import envsettings
 from .control_forms import ControlSettingsForm
-
+from django.shortcuts import get_object_or_404, redirect
+from .roles import ADMIN, AdminRequiredMixin, OperatorRequiredMixin, ViewerRequiredMixin, role_of, set_role
+from .forms import UserCreateForm, UserEditForm
+from .models import AuditLog
 from .forms import NodePublicForm
 from .models import Announcement, PublishStatus, SensorNode
 from .roles import AdminRequiredMixin, OperatorRequiredMixin, ViewerRequiredMixin
@@ -44,7 +47,11 @@ def robots_txt(request):
 class MonitoringView(ViewerRequiredMixin, TemplateView):
     template_name = "monitor/monitoring.html"
 
-
+class AuditLogView(AdminRequiredMixin, ListView):
+    model = AuditLog
+    template_name = "monitor/audit_list.html"
+    context_object_name = "entries"
+    paginate_by = 50
 # ---------- Thresholds ----------
 class ThresholdListView(OperatorRequiredMixin, ListView):
     model = AlertThreshold
@@ -332,4 +339,60 @@ class ControlSettingsView(UserPassesTestMixin, FormView):
             messages.success(self.request, "Saved. Use Restart services on the droplet icon to apply.")
         else:
             messages.info(self.request, "Nothing changed.")
+        return super().form_valid(form)
+    
+# ---------- Users ----------
+class UserListView(AdminRequiredMixin, ListView):
+    template_name = "monitor/user_list.html"
+    context_object_name = "users"
+
+    def get_queryset(self):
+        return get_user_model().objects.order_by("username")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        users = list(context["users"])
+        for user in users:
+            user.role = role_of(user)
+        context["users"] = users
+        return context
+
+
+class UserCreateView(AdminRequiredMixin, SuccessMessageMixin, CreateView):
+    form_class = UserCreateForm
+    template_name = "monitor/form.html"
+    success_url = reverse_lazy("users")
+    success_message = "User created."
+    extra_context = {"page_title": "Add user", "back_url": reverse_lazy("users")}
+
+
+class UserEditView(AdminRequiredMixin, FormView):
+    template_name = "monitor/form.html"
+    form_class = UserEditForm
+    success_url = reverse_lazy("users")
+
+    def get_target(self):
+        return get_object_or_404(get_user_model(), pk=self.kwargs["pk"], is_superuser=False)
+
+    def get_initial(self):
+        target = self.get_target()
+        return {"role": role_of(target), "is_active": target.is_active}
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["page_title"] = f"Edit {self.get_target().username}"
+        context["back_url"] = reverse_lazy("users")
+        return context
+
+    def form_valid(self, form):
+        target = self.get_target()
+        role = form.cleaned_data["role"]
+        active = form.cleaned_data["is_active"]
+        if target.pk == self.request.user.pk and (role != ADMIN or not active):
+            messages.error(self.request, "You cannot lower your own role or deactivate yourself.")
+            return redirect("user-edit", pk=target.pk)
+        set_role(target, role)
+        target.is_active = active
+        target.save(update_fields=["is_active"])
+        messages.success(self.request, f"Saved {target.username}.")
         return super().form_valid(form)

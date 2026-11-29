@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from .models import AlertThreshold, Announcement, Resident, SensorNode
-
+from .roles import ADMIN, ROLE_CHOICES, VIEWER, set_role
 
 class BootstrapFormMixin:
     """Add Bootstrap CSS classes to every form field."""
@@ -50,3 +50,20 @@ class NodeForm(BootstrapFormMixin, forms.ModelForm):
 class AdminSetupForm(BootstrapFormMixin, UserCreationForm):
     class Meta(UserCreationForm.Meta):
         fields = ("username",)
+        
+class UserCreateForm(BootstrapFormMixin, UserCreationForm):
+    role = forms.ChoiceField(choices=ROLE_CHOICES, initial=VIEWER)
+
+    class Meta(UserCreationForm.Meta):
+        fields = ("username",)
+
+    def save(self, commit=True):
+        user = super().save(commit=commit)
+        if commit:
+            set_role(user, self.cleaned_data["role"])
+        return user
+
+
+class UserEditForm(BootstrapFormMixin, forms.Form):
+    role = forms.ChoiceField(choices=ROLE_CHOICES)
+    is_active = forms.BooleanField(required=False, label="Account active")

@@ -32,6 +32,8 @@
         {% if is_admin %}
         <li class="nav-item"><a class="nav-link {% if current == 'system-status' %}active{% endif %}" href="{% url 'system-status' %}">System</a></li>
         <li class="nav-item"><a class="nav-link {% if current == 'control-settings' %}active{% endif %}" href="{% url 'control-settings' %}">Settings</a></li>
+        <li class="nav-item"><a class="nav-link {% if current == 'users' %}active{% endif %}" href="{% url 'users' %}">Users</a></li>
+        <li class="nav-item"><a class="nav-link {% if current == 'audit-log' %}active{% endif %}" href="{% url 'audit-log' %}">Audit</a></li>
         {% endif %}
       </ul>
       <form method="post" action="{% url 'logout' %}" class="d-flex align-items-center gap-2">

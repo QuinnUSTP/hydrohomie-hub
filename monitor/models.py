@@ -246,3 +246,17 @@ class PublishStatus(models.Model):
 
     def __str__(self):
         return f"Public site publishing, {self.failures_in_a_row} failures in a row"
+class AuditLog(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="audit_entries")
+    username = models.CharField(max_length=150)
+    action = models.CharField(max_length=80)
+    target = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.username} {self.action} {self.target}"
