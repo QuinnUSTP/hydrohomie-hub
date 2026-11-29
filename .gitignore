@@ -11,3 +11,4 @@ logs/
 dist/
 build/
 firmware/**/secret.h
+firmware/**/node_id.h

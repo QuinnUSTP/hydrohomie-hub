@@ -16,6 +16,8 @@ from django.contrib.auth.mixins import UserPassesTestMixin
 from axes.models import AccessAttempt
 from .models import Alert
 from .publisher import OFFLINE_AFTER
+from . import envsettings
+from .control_forms import ControlSettingsForm
 
 from .forms import NodePublicForm
 from .models import Announcement, PublishStatus, SensorNode
@@ -306,3 +308,27 @@ class SystemStatusView(UserPassesTestMixin, TemplateView):
             "failed_logins": AccessAttempt.objects.count(),
         })
         return context
+    
+class ControlSettingsView(UserPassesTestMixin, FormView):
+    template_name = "monitor/control_settings.html"
+    form_class = ControlSettingsForm
+    success_url = reverse_lazy("control-settings")
+
+    def test_func(self):
+        return self.request.user.is_staff
+
+    def get_initial(self):
+        return envsettings.initial()
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["secret_status"] = envsettings.secrets_set()
+        return kwargs
+
+    def form_valid(self, form):
+        changed = envsettings.save(form.cleaned_data, self.request.user)
+        if changed:
+            messages.success(self.request, "Saved. Use Restart services on the droplet icon to apply.")
+        else:
+            messages.info(self.request, "Nothing changed.")
+        return super().form_valid(form)
