@@ -30,7 +30,7 @@ bool radioOk = false;
 int radioErr = 0;
 unsigned long lastBeat = 0, lastDraw = 0, pktCount = 0;
 
-struct Seen { char node[21]; long seq; bool used; };
+struct Seen { char node[21]; unsigned long seq; bool used; };
 Seen seen[8];
 
 struct NodeInfo { char id[21]; float cm; bool noEcho; bool fl; int rssi; unsigned long last; bool used; };
@@ -47,9 +47,16 @@ String macOf(const String& msg) {
   mbedtls_md_hmac_update(&ctx, (const unsigned char*)msg.c_str(), msg.length());
   mbedtls_md_hmac_finish(&ctx, out);
   mbedtls_md_free(&ctx);
-  char hex[9];
-  snprintf(hex, sizeof(hex), "%02x%02x%02x%02x", out[0], out[1], out[2], out[3]);
+  char hex[17];
+  for (int i = 0; i < 8; i++) snprintf(hex + i * 2, 3, "%02x", out[i]);
   return String(hex);
+}
+
+bool sameMac(const String& a, const String& b) {
+  if (a.length() != b.length()) return false;
+  uint8_t diff = 0;
+  for (size_t i = 0; i < a.length(); i++) diff |= (uint8_t)(tolower(a[i]) ^ tolower(b[i]));
+  return diff == 0;
 }
 
 bool isNumber(const String& s) {
@@ -71,10 +78,11 @@ bool validNode(const String& s) {
   return true;
 }
 
-bool isDuplicate(const String& node, long seq) {
+// Accept only a sequence number higher than the last one seen from this node.
+bool isReplay(const String& node, unsigned long seq) {
   for (int i = 0; i < 8; i++) {
     if (seen[i].used && node == seen[i].node) {
-      if (seen[i].seq == seq) return true;
+      if (seq <= seen[i].seq) return true;
       seen[i].seq = seq;
       return false;
     }
@@ -115,7 +123,7 @@ void processPacket(String raw, float rssi, float snr) {
   if (p < 0) return reject("format");
   String body = raw.substring(0, p);
   String mac = raw.substring(p + 1);
-  if (!mac.equalsIgnoreCase(macOf(body))) return reject("bad mac");
+  if (!sameMac(mac, macOf(body))) return reject("bad mac");
 
   int a = body.indexOf(',');
   int b = body.indexOf(',', a + 1);
@@ -131,8 +139,8 @@ void processPacket(String raw, float rssi, float snr) {
   if (fl != "0" && fl != "1") return reject("float");
   if (cm != "-" && (!isNumber(cm) || cm.toFloat() > 500.0)) return reject("cm");
   if (!isNumber(sq)) return reject("seq");
-  long seq = sq.toInt();
-  if (isDuplicate(node, seq)) return reject("duplicate");
+  unsigned long seq = strtoul(sq.c_str(), nullptr, 10);
+  if (isReplay(node, seq)) return reject("replay");
 
   pktCount++;
   noteNode(node, cm == "-" ? 0 : cm.toFloat(), cm == "-", fl == "1", (int)rssi);
