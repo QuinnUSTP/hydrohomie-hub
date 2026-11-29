@@ -10,3 +10,4 @@ certs/
 logs/
 dist/
 build/
+firmware/**/secret.h

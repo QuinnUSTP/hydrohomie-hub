@@ -12,6 +12,10 @@ from django.contrib.messages.views import SuccessMessageMixin
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.views import View
+from django.contrib.auth.mixins import UserPassesTestMixin
+from axes.models import AccessAttempt
+from .models import Alert
+from .publisher import OFFLINE_AFTER
 
 from .forms import NodePublicForm
 from .models import Announcement, PublishStatus, SensorNode
@@ -226,6 +230,20 @@ class NodeListView(LoginRequiredMixin, ListView):
     def get_queryset(self):
         return SensorNode.objects.select_related("threshold").order_by("node_id")
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        now = timezone.now()
+        nodes = list(context["nodes"])
+        for node in nodes:
+            if node.last_seen is None:
+                node.health = "never"
+            elif now - node.last_seen <= OFFLINE_AFTER:
+                node.health = "online"
+            else:
+                node.health = "offline"
+        context["nodes"] = nodes
+        return context
+
 
 class NodeCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     form_class = NodeForm
@@ -261,3 +279,30 @@ class SetupView(FormView):
         login(self.request, user, backend="django.contrib.auth.backends.ModelBackend")
         messages.success(self.request, "Administrator account created.")
         return redirect("dashboard")
+    
+class SystemStatusView(UserPassesTestMixin, TemplateView):
+    template_name = "monitor/system_status.html"
+
+    def test_func(self):
+        return self.request.user.is_staff
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        now = timezone.now()
+        nodes = list(SensorNode.objects.filter(is_active=True))
+        online = sum(1 for n in nodes if n.last_seen and now - n.last_seen <= OFFLINE_AFTER)
+        status = PublishStatus.load()
+        context.update({
+            "db_engine": settings.DATABASES["default"]["ENGINE"].rsplit(".", 1)[-1],
+            "data_dir": settings.DATA_DIR,
+            "https_profile": settings.HTTPS_ONLY,
+            "nodes_total": len(nodes),
+            "nodes_online": online,
+            "active_alerts": Alert.objects.filter(status=Alert.Status.ACTIVE).count(),
+            "sms_enabled": settings.SMS_ENABLED,
+            "sms_configured": bool(settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN),
+            "publish_problem": config_problem(),
+            "publish_status": status,
+            "failed_logins": AccessAttempt.objects.count(),
+        })
+        return context

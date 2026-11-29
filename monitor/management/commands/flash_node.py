@@ -1,7 +1,7 @@
 import shutil
 import subprocess
 from pathlib import Path
-
+import os
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from serial.tools import list_ports
@@ -25,6 +25,14 @@ class Command(BaseCommand):
         sketch = Path(settings.BASE_DIR) / "firmware" / name
         if not (sketch / f"{name}.ino").exists():
             raise CommandError(f"Missing {sketch / (name + '.ino')}")
+        
+        secret = os.getenv("LORA_SHARED_SECRET", "").strip()
+        if len(secret) < 32 or not secret.isalnum():
+            raise CommandError(
+                "Set LORA_SHARED_SECRET in .env (32+ letters and digits). Make one with: "
+                'python -c "import secrets; print(secrets.token_hex(16))"')
+        (sketch / "secret.h").write_text(f'#define SHARED_SECRET "{secret}"\n', encoding="ascii")
+        
         port = options["port"] or self.find_port()
         fqbn = options["fqbn"]
         self.stdout.write(f"Compiling for {fqbn} ...")

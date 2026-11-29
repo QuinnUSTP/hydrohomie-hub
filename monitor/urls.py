@@ -26,4 +26,6 @@ urlpatterns = [
     path("dashboard/nodes/", pages.NodeListView.as_view(), name="nodes"),
     path("dashboard/nodes/add/", pages.NodeCreateView.as_view(), name="node-add"),
     path("dashboard/nodes/<int:pk>/edit/", pages.NodeUpdateView.as_view(), name="node-edit"),
+    path("dashboard/system/", pages.SystemStatusView.as_view(), name="system-status"),path("dashboard/system/", pages.SystemStatusView.as_view(), name="system-status"),
+    path("dashboard/system/", pages.SystemStatusView.as_view(), name="system-status"),
 ]

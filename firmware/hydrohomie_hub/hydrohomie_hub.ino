@@ -2,6 +2,7 @@
 #include <RadioLib.h>
 #include <U8g2lib.h>
 #include "mbedtls/md.h"
+#include "secret.h"
 
 #define USE_OLED 1
 
@@ -12,7 +13,6 @@ const uint8_t  LORA_SF       = 9;
 const uint8_t  LORA_CR       = 5;
 const uint8_t  LORA_SYNC     = 0x12;
 const uint16_t LORA_PREAMBLE = 8;
-const char*    SHARED_SECRET = "gwapokaykoomgdilimagg";
 const unsigned long HEARTBEAT_MS = 5000;
 // -----------------------------------------------
 

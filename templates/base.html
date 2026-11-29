@@ -27,6 +27,8 @@
         <li class="nav-item"><a class="nav-link {% if current == 'sms-log' %}active{% endif %}" href="{% url 'sms-log' %}">SMS Log</a></li>
         <li class="nav-item"><a class="nav-link {% if current == 'public-site' %}active{% endif %}" href="{% url 'public-site' %}">Public site</a></li>
         <li class="nav-item"><a class="nav-link {% if current == 'nodes' or current == 'node-add' or current == 'node-edit' %}active{% endif %}" href="{% url 'nodes' %}">Nodes</a></li>
+        <li class="nav-item"><a class="nav-link {% if current == 'nodes' or current == 'node-add' or current == 'node-edit' %}active{% endif %}" href="{% url 'nodes' %}">Nodes</a></li>
+        {% if user.is_staff %}<li class="nav-item"><a class="nav-link {% if current == 'system-status' %}active{% endif %}" href="{% url 'system-status' %}">System</a></li>{% endif %}
       </ul>
       <form method="post" action="{% url 'logout' %}" class="d-flex align-items-center gap-2">
         {% csrf_token %}

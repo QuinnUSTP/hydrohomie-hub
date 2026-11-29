@@ -9,7 +9,7 @@
 <div class="table-responsive">
   <table class="table table-sm table-striped align-middle bg-white">
     <thead>
-      <tr><th>Node ID</th><th>Name</th><th>Location</th><th>Status</th><th>Last reading</th><th>Alert threshold</th><th></th></tr>
+      <tr><th>Node ID</th><th>Name</th><th>Location</th><th>Status</th><th>Health</th><th>Last reading</th><th>Alert threshold</th><th></th></tr>
     </thead>
     <tbody>
       {% for n in nodes %}
@@ -18,12 +18,13 @@
         <td>{{ n.name }}</td>
         <td>{{ n.location|default:"-" }}</td>
         <td>{% if n.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+        <td>{% if n.health == "online" %}<span class="badge text-bg-success">Online</span>{% elif n.health == "offline" %}<span class="badge text-bg-danger">Offline</span>{% else %}<span class="badge text-bg-secondary">Never seen</span>{% endif %}</td>
         <td>{% if n.last_seen %}{{ n.last_seen|timesince }} ago{% else %}never{% endif %}</td>
         <td>{% if n.threshold %}{{ n.threshold.alert_distance_cm }} cm{% else %}<a href="{% url 'threshold-add' %}">Set threshold</a>{% endif %}</td>
         <td class="text-end"><a class="btn btn-outline-primary btn-sm" href="{% url 'node-edit' n.pk %}">Edit</a></td>
       </tr>
       {% empty %}
-      <tr><td colspan="7" class="text-center text-muted py-4">No nodes yet. Add the first one.</td></tr>
+      <tr><td colspan="8" class="text-center text-muted py-4">No nodes yet. Add the first one.</td></tr>
       {% endfor %}
     </tbody>
   </table>
