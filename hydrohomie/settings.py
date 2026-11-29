@@ -4,6 +4,7 @@ from django.contrib.messages import constants as message_constants
 from dotenv import load_dotenv
 from datetime import timedelta
 import sys
+from .dbconfig import build_databases
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -75,17 +76,9 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "hydrohomie.wsgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": DATA_DIR / "db.sqlite3",
-        "OPTIONS": {
-            "timeout": 20,
-            "transaction_mode": "IMMEDIATE",
-            "init_command": "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;",
-        },
-    }
-}
+DB_ENGINE = os.getenv("DB_ENGINE", "sqlite").strip().lower()
+
+DATABASES = build_databases(os.environ, DATA_DIR)
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
