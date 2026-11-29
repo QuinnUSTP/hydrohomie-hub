@@ -144,7 +144,7 @@ void processPacket(String raw, float rssi, float snr) {
 
   pktCount++;
   noteNode(node, cm == "-" ? 0 : cm.toFloat(), cm == "-", fl == "1", (int)rssi);
-  Serial.printf("{\"node\":\"%s\",\"cm\":%s,\"float\":%s,\"seq\":%ld,\"rssi\":%.0f,\"snr\":%.1f}\n",
+  Serial.printf("{\"node\":\"%s\",\"cm\":%s,\"float\":%s,\"seq\":%lu,\"rssi\":%.0f,\"snr\":%.1f}\n",
                 node.c_str(), cm == "-" ? "null" : cm.c_str(), fl.c_str(), seq, rssi, snr);
 }
 

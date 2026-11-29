@@ -1,5 +1,5 @@
 #define AppName "HydroHomie Control Center"
-#define AppVersion "0.1.0"
+#define AppVersion "0.2.0"
 
 [Setup]
 AppId={{74CAF9FF-2A6B-4119-8A26-4E2429991CF7}
