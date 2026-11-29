@@ -258,6 +258,6 @@ class SetupView(FormView):
         user = form.save(commit=False)
         user.is_staff = user.is_superuser = True
         user.save()
-        login(self.request, user)
+        login(self.request, user, backend="django.contrib.auth.backends.ModelBackend")
         messages.success(self.request, "Administrator account created.")
         return redirect("dashboard")

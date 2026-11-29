@@ -1,7 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
-
+from django.http import HttpRequest
 from .models import Alert, AlertThreshold, Announcement, Resident, SensorNode
 from .services import save_reading
 
@@ -24,7 +24,7 @@ class PageTests(TestCase):
         self.threshold = AlertThreshold.objects.create(node=self.node, alert_distance_cm=30)
 
     def login(self):
-        self.client.login(username="official", password="x-pass-123")
+        self.client.login(request=HttpRequest(), username="official", password="x-pass-123")
 
     def test_pages_require_login(self):
         for name in PAGE_NAMES:
@@ -102,8 +102,8 @@ class PageTests(TestCase):
 
 class StatusApiTests(TestCase):
     def setUp(self):
-        get_user_model().objects.create_user("official", password="x-pass-123")
-        self.client.login(username="official", password="x-pass-123")
+        get_user_model().objects.create_user("official", password="official")
+        self.client.login(username="official", password="official")
         self.node = SensorNode.objects.create(node_id="Z1", name="Test Zone")
         AlertThreshold.objects.create(node=self.node, alert_distance_cm=30)
 

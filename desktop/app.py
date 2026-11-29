@@ -151,7 +151,7 @@ def main():
         message("HydroHomie is already running. Look for the droplet icon near the clock.")
         return
     app = App()
-    webview.start(app.on_started, private_mode=False, storage_path=str(DATA_DIR / "webview"))
+    webview.start(app.on_started, private_mode=True)
     app.supervisor.stop_all()
 
 
