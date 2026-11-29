@@ -1,7 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
-
+from .roles import ADMIN, set_role
 from .models import SensorNode
 
 User = get_user_model()
@@ -37,7 +37,9 @@ class SetupOffByDefaultTests(TestCase):
 
 class NodeScreenTests(TestCase):
     def setUp(self):
-        self.client.force_login(User.objects.create_user("op", password=PASSWORD))
+        user = User.objects.create_user("op", password=PASSWORD)
+        set_role(user, ADMIN)
+        self.client.force_login(user)
 
     def test_add_edit_and_list(self):
         self.client.post(reverse("node-add"), {

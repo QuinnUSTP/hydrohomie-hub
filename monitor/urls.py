@@ -29,4 +29,5 @@ urlpatterns = [
     path("dashboard/system/", pages.SystemStatusView.as_view(), name="system-status"),path("dashboard/system/", pages.SystemStatusView.as_view(), name="system-status"),
     path("dashboard/system/", pages.SystemStatusView.as_view(), name="system-status"),
     path("dashboard/settings/", pages.ControlSettingsView.as_view(), name="control-settings"),
+    path("dashboard/system/", pages.SystemStatusView.as_view(), name="system-status"),
 ]

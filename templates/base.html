@@ -21,15 +21,18 @@
     <div class="collapse navbar-collapse" id="mainNav">
       <ul class="navbar-nav me-auto">
         <li class="nav-item"><a class="nav-link {% if current == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Monitoring</a></li>
+        {% if is_operator %}
         <li class="nav-item"><a class="nav-link {% if current == 'thresholds' %}active{% endif %}" href="{% url 'thresholds' %}">Thresholds</a></li>
         <li class="nav-item"><a class="nav-link {% if current == 'announcements' %}active{% endif %}" href="{% url 'announcements' %}">Announcements</a></li>
         <li class="nav-item"><a class="nav-link {% if current == 'residents' %}active{% endif %}" href="{% url 'residents' %}">Residents</a></li>
         <li class="nav-item"><a class="nav-link {% if current == 'sms-log' %}active{% endif %}" href="{% url 'sms-log' %}">SMS Log</a></li>
         <li class="nav-item"><a class="nav-link {% if current == 'public-site' %}active{% endif %}" href="{% url 'public-site' %}">Public site</a></li>
         <li class="nav-item"><a class="nav-link {% if current == 'nodes' or current == 'node-add' or current == 'node-edit' %}active{% endif %}" href="{% url 'nodes' %}">Nodes</a></li>
-        <li class="nav-item"><a class="nav-link {% if current == 'nodes' or current == 'node-add' or current == 'node-edit' %}active{% endif %}" href="{% url 'nodes' %}">Nodes</a></li>
-        {% if user.is_staff %}<li class="nav-item"><a class="nav-link {% if current == 'system-status' %}active{% endif %}" href="{% url 'system-status' %}">System</a></li>{% endif %}
-        {% if user.is_staff %}<li class="nav-item"><a class="nav-link {% if current == 'control-settings' %}active{% endif %}" href="{% url 'control-settings' %}">Settings</a></li>{% endif %}
+        {% endif %}
+        {% if is_admin %}
+        <li class="nav-item"><a class="nav-link {% if current == 'system-status' %}active{% endif %}" href="{% url 'system-status' %}">System</a></li>
+        <li class="nav-item"><a class="nav-link {% if current == 'control-settings' %}active{% endif %}" href="{% url 'control-settings' %}">Settings</a></li>
+        {% endif %}
       </ul>
       <form method="post" action="{% url 'logout' %}" class="d-flex align-items-center gap-2">
         {% csrf_token %}

@@ -21,6 +21,7 @@ from .control_forms import ControlSettingsForm
 
 from .forms import NodePublicForm
 from .models import Announcement, PublishStatus, SensorNode
+from .roles import AdminRequiredMixin, OperatorRequiredMixin, ViewerRequiredMixin
 
 from .publisher import config_problem, publish_once
 from django.views.generic import (
@@ -40,12 +41,12 @@ def robots_txt(request):
     return HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain")
 
 
-class MonitoringView(LoginRequiredMixin, TemplateView):
+class MonitoringView(ViewerRequiredMixin, TemplateView):
     template_name = "monitor/monitoring.html"
 
 
 # ---------- Thresholds ----------
-class ThresholdListView(LoginRequiredMixin, ListView):
+class ThresholdListView(OperatorRequiredMixin, ListView):
     model = AlertThreshold
     template_name = "monitor/threshold_list.html"
     context_object_name = "thresholds"
@@ -54,7 +55,7 @@ class ThresholdListView(LoginRequiredMixin, ListView):
         return AlertThreshold.objects.select_related("node").order_by("node__node_id")
 
 
-class ThresholdCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+class ThresholdCreateView(OperatorRequiredMixin, SuccessMessageMixin, CreateView):
     form_class = ThresholdForm
     template_name = "monitor/form.html"
     success_url = reverse_lazy("thresholds")
@@ -62,7 +63,7 @@ class ThresholdCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     extra_context = {"page_title": "Add threshold", "back_url": reverse_lazy("thresholds")}
 
 
-class ThresholdUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+class ThresholdUpdateView(OperatorRequiredMixin, SuccessMessageMixin, UpdateView):
     model = AlertThreshold
     form_class = ThresholdForm
     template_name = "monitor/form.html"
@@ -72,7 +73,7 @@ class ThresholdUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
 
 
 # ---------- Announcements ----------
-class AnnouncementListView(LoginRequiredMixin, ListView):
+class AnnouncementListView(OperatorRequiredMixin, ListView):
     model = Announcement
     template_name = "monitor/announcement_list.html"
     context_object_name = "announcements"
@@ -82,7 +83,7 @@ class AnnouncementListView(LoginRequiredMixin, ListView):
         return Announcement.objects.select_related("created_by")
 
 
-class AnnouncementCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+class AnnouncementCreateView(OperatorRequiredMixin, SuccessMessageMixin, CreateView):
     form_class = AnnouncementForm
     template_name = "monitor/form.html"
     success_url = reverse_lazy("announcements")
@@ -97,7 +98,7 @@ class AnnouncementCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView
         return super().form_valid(form)
 
 
-class AnnouncementUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+class AnnouncementUpdateView(OperatorRequiredMixin, SuccessMessageMixin, UpdateView):
     model = Announcement
     form_class = AnnouncementForm
     template_name = "monitor/form.html"
@@ -109,7 +110,7 @@ class AnnouncementUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView
     }
 
 
-class AnnouncementDeleteView(LoginRequiredMixin, DeleteView):
+class AnnouncementDeleteView(OperatorRequiredMixin, DeleteView):
     model = Announcement
     template_name = "monitor/confirm_delete.html"
     success_url = reverse_lazy("announcements")
@@ -117,7 +118,7 @@ class AnnouncementDeleteView(LoginRequiredMixin, DeleteView):
 
 
 # ---------- Residents ----------
-class ResidentListView(LoginRequiredMixin, ListView):
+class ResidentListView(OperatorRequiredMixin, ListView):
     model = Resident
     template_name = "monitor/resident_list.html"
     context_object_name = "residents"
@@ -140,7 +141,7 @@ class ResidentListView(LoginRequiredMixin, ListView):
         return context
 
 
-class ResidentCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+class ResidentCreateView(OperatorRequiredMixin, SuccessMessageMixin, CreateView):
     form_class = ResidentForm
     template_name = "monitor/form.html"
     success_url = reverse_lazy("residents")
@@ -148,7 +149,7 @@ class ResidentCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     extra_context = {"page_title": "Add resident", "back_url": reverse_lazy("residents")}
 
 
-class ResidentUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+class ResidentUpdateView(OperatorRequiredMixin, SuccessMessageMixin, UpdateView):
     model = Resident
     form_class = ResidentForm
     template_name = "monitor/form.html"
@@ -157,7 +158,7 @@ class ResidentUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     extra_context = {"page_title": "Edit resident", "back_url": reverse_lazy("residents")}
 
 
-class ResidentDeleteView(LoginRequiredMixin, DeleteView):
+class ResidentDeleteView(OperatorRequiredMixin, DeleteView):
     model = Resident
     template_name = "monitor/confirm_delete.html"
     success_url = reverse_lazy("residents")
@@ -165,7 +166,7 @@ class ResidentDeleteView(LoginRequiredMixin, DeleteView):
 
 
 # ---------- SMS log ----------
-class SMSLogListView(LoginRequiredMixin, ListView):
+class SMSLogListView(OperatorRequiredMixin, ListView):
     model = SMSLog
     template_name = "monitor/smslog_list.html"
     context_object_name = "logs"
@@ -174,7 +175,7 @@ class SMSLogListView(LoginRequiredMixin, ListView):
     def get_queryset(self):
         return SMSLog.objects.select_related("resident")
 
-class PublicSiteView(LoginRequiredMixin, TemplateView):
+class PublicSiteView(OperatorRequiredMixin, TemplateView):
     template_name = "monitor/public_site.html"
 
     def get_context_data(self, **kwargs):
@@ -204,7 +205,7 @@ class PublicSiteView(LoginRequiredMixin, TemplateView):
         return context
 
 
-class PublicSiteSendView(LoginRequiredMixin, View):
+class PublicSiteSendView(OperatorRequiredMixin, View):
     http_method_names = ["post"]
 
     def post(self, request):
@@ -215,7 +216,7 @@ class PublicSiteSendView(LoginRequiredMixin, View):
         return redirect("public-site")
 
 
-class NodePublicUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+class NodePublicUpdateView(OperatorRequiredMixin, SuccessMessageMixin, UpdateView):
     model = SensorNode
     form_class = NodePublicForm
     template_name = "monitor/form.html"
@@ -224,7 +225,7 @@ class NodePublicUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     extra_context = {"page_title": "Public settings for a zone", "back_url": reverse_lazy("public-site")}
 
 # ---------- Nodes ----------
-class NodeListView(LoginRequiredMixin, ListView):
+class NodeListView(OperatorRequiredMixin, ListView):
     model = SensorNode
     template_name = "monitor/node_list.html"
     context_object_name = "nodes"
@@ -247,7 +248,7 @@ class NodeListView(LoginRequiredMixin, ListView):
         return context
 
 
-class NodeCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+class NodeCreateView(AdminRequiredMixin, SuccessMessageMixin, CreateView):
     form_class = NodeForm
     template_name = "monitor/form.html"
     success_url = reverse_lazy("nodes")
@@ -255,7 +256,7 @@ class NodeCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     extra_context = {"page_title": "Add node", "back_url": reverse_lazy("nodes")}
 
 
-class NodeUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+class NodeUpdateView(AdminRequiredMixin, SuccessMessageMixin, UpdateView):
     model = SensorNode
     form_class = NodeForm
     template_name = "monitor/form.html"
