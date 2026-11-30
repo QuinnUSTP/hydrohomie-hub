@@ -93,7 +93,7 @@ const bool RAIN_ACTIVE_LOW = true;    // true: DO LOW = rain detected
 #define RF_FREQUENCY               928000000  // LORA_FREQ_MHZ 928.0
 #define TX_OUTPUT_POWER            10         // dBm
 #define LORA_BANDWIDTH             0          // 0 = 125 kHz
-#define LORA_SPREADING_FACTOR      9
+#define LORA_SPREADING_FACTOR      9     1
 #define LORA_CODINGRATE            1          // 1 = 4/5
 #define LORA_PREAMBLE_LENGTH       8
 #define LORA_SYMBOL_TIMEOUT        0
