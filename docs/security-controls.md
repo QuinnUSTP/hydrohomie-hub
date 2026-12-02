@@ -14,19 +14,23 @@
 | Replay protection | The hub accepts a packet only if its sequence number is higher than the last from that node; the node stores its counter ahead of use so reboots never reuse numbers | Hardware test (see below) |
 | Backups | `backup_data` makes a consistent SQLite copy and keeps the newest 14 | `monitor/test_backup.py` |
 
-## Hardware test record (fill in)
+## Hardware test record
+
+Tested by the owner at a separate site on 2026-12-02. No logs or screenshots were captured, so
+these rows are the owner's report, not recorded evidence. Repeat the tests and attach serial output
+when the hardware is next on the bench.
 
 | Check | Expected | Date | Result |
 |---|---|---|---|
-| Hub and node flashed, readings reach the dashboard | `seq` rises about every 10 seconds | | |
-| Node unplugged and replugged | Numbers continue upward, no `replay` message | | |
-| Node flashed with a wrong secret | Hub prints `# rejected: bad mac` | | |
-| Restore from a backup | Residents and audit log are present | | |
+| Hub and node flashed, readings reach the dashboard | `seq` rises about every 10 seconds | 2026-12-02 | Reported working (not recorded) |
+| Node unplugged and replugged | Numbers continue upward, no `replay` message | 2026-12-02 | Reported working (not recorded) |
+| Node flashed with a wrong secret | Hub prints `# rejected: bad mac` | 2026-12-02 | Reported working (not recorded) |
+| Restore from a backup | Residents and audit log are present | | Pending |
 
 ## Known limitations (confirm and update)
 
-- `axes.W006` (lockout is not keyed on IP address) and the HTTPS deploy warnings in the desktop profile were accepted for a single-PC, loopback-only deployment. Write down the reason here.
-- Bandit findings B310 in `desktop/app.py` and `monitor/publisher.py` were reviewed. Record the outcome and the date.
-- The hub forgets sequence numbers when it restarts. A replay of one old packet is possible right after a hub restart.
-- Backups contain residents' phone numbers. Keep the backup folder out of Git and on a protected disk.
-- The LoRa secret must be rotated if it was ever committed to Git history. Record the rotation date.
+- `axes.W006` is accepted. Lockout is keyed on username only, because the app listens on
+  127.0.0.1 and every client has the same address. Reviewed 2026-12-02. Revisit if the app
+  is ever exposed to a network.- `axes.W006` is accepted. Lockout is keyed on username only, because the app listens on
+  127.0.0.1 and every client has the same address. Reviewed 2026-12-02. Revisit if the app
+  is ever exposed to a network.
