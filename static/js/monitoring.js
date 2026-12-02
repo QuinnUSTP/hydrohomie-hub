@@ -10,6 +10,7 @@
   var emptyMessage = document.getElementById("empty");
   var apiUrl = container.dataset.apiUrl;
   var loginUrl = container.dataset.loginUrl;
+  var firstRender = true;
 
   var STATE = {
     alert: { label: "ALERT", card: "border-danger border-2", badge: "text-bg-danger" },
@@ -118,6 +119,7 @@
   function render(data) {
     var wasOpen = openDetails();
     container.replaceChildren();
+    container.classList.toggle("enter", firstRender);
 
     var alerting = data.nodes.filter(function (n) { return n.state === "alert"; });
     if (alerting.length) {
@@ -140,6 +142,7 @@
     });
 
     updated.textContent = "Updated " + new Date().toLocaleTimeString();
+    firstRender = false;
   }
 
   function poll() {
