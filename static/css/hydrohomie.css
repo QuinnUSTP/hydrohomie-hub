@@ -161,3 +161,8 @@ h1.h4, h1 { font-size: 1.5rem; margin-bottom: 1rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Signed-out pages: ignore the old Bootstrap column wrappers */
+.auth-content .row { margin-left: 0; margin-right: 0; }
+.auth-content .row > [class*="col-"] { flex: 0 0 100%; max-width: 100%; width: 100%; padding-left: 0; padding-right: 0; }
+.auth-content { max-width: 480px; }
