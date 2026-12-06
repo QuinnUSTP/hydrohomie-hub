@@ -6,8 +6,8 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from dotenv import dotenv_values
 
-BASE = {"public_publish_interval": "30", "twilio_from": "", "serial_port": "",
-        "public_site_url": "", "twilio_account_sid": ""}
+BASE = {"public_publish_interval": "30", "iprog_sms_provider": "", "serial_port": "",
+        "public_site_url": ""}
 
 
 class ControlSettingsTests(TestCase):

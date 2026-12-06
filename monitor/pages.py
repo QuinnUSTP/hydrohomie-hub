@@ -310,7 +310,7 @@ class SystemStatusView(UserPassesTestMixin, TemplateView):
             "nodes_online": online,
             "active_alerts": Alert.objects.filter(status=Alert.Status.ACTIVE).count(),
             "sms_enabled": settings.SMS_ENABLED,
-            "sms_configured": bool(settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN),
+            "sms_configured": bool(settings.IPROG_API_TOKEN),
             "publish_problem": config_problem(),
             "publish_status": status,
             "failed_logins": AccessAttempt.objects.count(),

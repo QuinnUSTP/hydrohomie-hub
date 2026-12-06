@@ -6,10 +6,10 @@ from monitor.sms import send_sms, sms_config_problem
 
 
 class Command(BaseCommand):
-    help = "Send one test SMS and write it to the SMS log."
+    help = "Send one test SMS through IPROG SMS and write it to the SMS log."
 
     def add_arguments(self, parser):
-        parser.add_argument("phone", help="Number in international format, e.g. +639171234567")
+        parser.add_argument("phone", help="Philippine mobile number, e.g. +639171234567")
         parser.add_argument(
             "--text",
             default="HydroHomie system check. Please ignore this message.",
@@ -30,6 +30,6 @@ class Command(BaseCommand):
         log = send_sms(phone, options["text"])
         self.stdout.write(f"Status: {log.status}")
         if log.provider_sid:
-            self.stdout.write(f"Twilio message ID: {log.provider_sid}")
+            self.stdout.write(f"IPROG SMS message ID: {log.provider_sid}")
         if log.error_message:
             self.stdout.write(self.style.ERROR(f"Error: {log.error_message}"))

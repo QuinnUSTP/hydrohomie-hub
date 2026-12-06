@@ -7,9 +7,8 @@ logger = logging.getLogger(__name__)
 
 FIELDS = {
     "sms_enabled": ("SMS_ENABLED", "bool"),
-    "twilio_account_sid": ("TWILIO_ACCOUNT_SID", "text"),
-    "twilio_auth_token": ("TWILIO_AUTH_TOKEN", "secret"),
-    "twilio_from": ("TWILIO_FROM", "text"),
+    "iprog_api_token": ("IPROG_API_TOKEN", "secret"),
+    "iprog_sms_provider": ("IPROG_SMS_PROVIDER", "text"),
     "public_publish_enabled": ("PUBLIC_PUBLISH_ENABLED", "bool"),
     "public_site_url": ("PUBLIC_SITE_URL", "text"),
     "public_site_token": ("PUBLIC_SITE_TOKEN", "secret"),

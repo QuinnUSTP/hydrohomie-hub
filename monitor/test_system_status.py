@@ -20,8 +20,8 @@ class SystemStatusTests(TestCase):
 
     def test_staff_sees_status_but_no_secrets(self):
         self.client.force_login(self.staff)
-        with self.settings(PUBLIC_SITE_TOKEN="public-secret-xyz", TWILIO_AUTH_TOKEN="twilio-secret-xyz"):
+        with self.settings(PUBLIC_SITE_TOKEN="public-secret-xyz", IPROG_API_TOKEN="iprog-secret-xyz"):
             response = self.client.get(reverse("system-status"))
         self.assertContains(response, "System status")
         self.assertNotContains(response, "public-secret-xyz")
-        self.assertNotContains(response, "twilio-secret-xyz")
+        self.assertNotContains(response, "iprog-secret-xyz")

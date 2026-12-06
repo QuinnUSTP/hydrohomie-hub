@@ -1,5 +1,9 @@
+import json
 import logging
+import re
 import threading
+import urllib.error
+import urllib.request
 from datetime import timedelta
 
 from django.conf import settings
@@ -11,7 +15,9 @@ from .models import Alert, AlertThreshold, Resident, SMSLog
 
 logger = logging.getLogger(__name__)
 
-# Seconds to wait for Twilio before giving up on one message.
+IPROG_URL = "https://www.iprogsms.com/api/v1/sms_messages"
+
+# Seconds to wait for IPROG SMS before giving up on one message.
 SMS_TIMEOUT_SECONDS = 15
 
 
@@ -19,31 +25,54 @@ def sms_config_problem():
     """Return a short text describing what is missing, or None if all is set."""
     if not settings.SMS_ENABLED:
         return "SMS is turned off (SMS_ENABLED is not True in .env)."
-    if not settings.TWILIO_ACCOUNT_SID or not settings.TWILIO_AUTH_TOKEN:
-        return "TWILIO_ACCOUNT_SID or TWILIO_AUTH_TOKEN is missing in .env."
-    if not settings.TWILIO_MESSAGING_SERVICE_SID and not settings.TWILIO_FROM:
-        return "Set TWILIO_FROM or TWILIO_MESSAGING_SERVICE_SID in .env."
+    if not settings.IPROG_API_TOKEN:
+        return "IPROG_API_TOKEN is missing in .env."
     return None
 
 
-def _make_client():
-    # Imported here so the project still starts if twilio is not installed.
-    from twilio.http.http_client import TwilioHttpClient
-    from twilio.rest import Client
+def normalize_phone(number):
+    """+639171234567 or 09171234567 -> 639171234567. Philippine mobiles only."""
+    digits = re.sub(r"\D", "", number or "")
+    if digits.startswith("0") and len(digits) == 11:
+        digits = "63" + digits[1:]
+    if not (digits.startswith("639") and len(digits) == 12):
+        raise ValueError("IPROG SMS only supports Philippine mobile numbers.")
+    return digits
 
-    return Client(
-        settings.TWILIO_ACCOUNT_SID,
-        settings.TWILIO_AUTH_TOKEN,
-        http_client=TwilioHttpClient(timeout=SMS_TIMEOUT_SECONDS),
+
+def _post(payload):
+    """POST the JSON payload to IPROG SMS and return the decoded JSON reply.
+
+    The token travels in the request body, not the URL, so it does not end up
+    in proxy or access logs. Uses only the standard library.
+    """
+    request = urllib.request.Request(
+        IPROG_URL,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
     )
+    try:
+        with urllib.request.urlopen(request, timeout=SMS_TIMEOUT_SECONDS) as response:
+            raw = response.read()
+    except urllib.error.HTTPError as exc:
+        raw = exc.read()  # IPROG puts the reason in the body
+    try:
+        return json.loads(raw.decode("utf-8"))
+    except ValueError:
+        raise RuntimeError("IPROG SMS returned an unreadable reply.") from None
+
+
+def _is_ok(reply):
+    return str(reply.get("status")) in ("200", "success")
 
 
 def send_sms(phone_number, body, resident=None, alert=None):
     """Send one SMS and ALWAYS write one SMSLog row. Never raises.
 
     The log row is saved first as QUEUED, then updated to SENT or FAILED.
-    SENT means Twilio accepted the message. It does not prove the phone got it,
-    because delivery reports need a public webhook URL (see the A8 notes).
+    SENT means IPROG SMS accepted the message into its queue. It does not
+    prove the phone received it.
     """
     log = SMSLog.objects.create(
         direction=SMSLog.Direction.OUTBOUND,
@@ -62,26 +91,27 @@ def send_sms(phone_number, body, resident=None, alert=None):
         return log
 
     try:
-        client = _make_client()
-        options = {"to": phone_number, "body": body}
-        if settings.TWILIO_MESSAGING_SERVICE_SID:
-            options["messaging_service_sid"] = settings.TWILIO_MESSAGING_SERVICE_SID
-        else:
-            options["from_"] = settings.TWILIO_FROM
-        message = client.messages.create(**options)
-    except Exception as exc:  # Twilio errors, network errors, bad settings
-        logger.exception("SMS to %s failed", phone_number)
+        payload = {
+            "api_token": settings.IPROG_API_TOKEN,
+            "phone_number": normalize_phone(phone_number),
+            "message": body,
+        }
+        provider = getattr(settings, "IPROG_SMS_PROVIDER", None)
+        if provider in (0, 1, 2):
+            payload["sms_provider"] = provider
+        reply = _post(payload)
+        if not _is_ok(reply):
+            raise RuntimeError(str(reply.get("message") or "IPROG SMS refused the message.")[:300])
+    except Exception as exc:  # bad number, network error, API refusal
+        # Log the error type only: never the payload, which holds the token.
+        logger.error("SMS to %s failed: %s", phone_number, type(exc).__name__)
         log.status = SMSLog.Status.FAILED
         log.error_message = str(exc)[:500]
         log.save(update_fields=["status", "error_message"])
         return log
 
-    log.provider_sid = message.sid or ""
-    if message.status in ("failed", "undelivered"):
-        log.status = SMSLog.Status.FAILED
-        log.error_message = f"Twilio status: {message.status}"
-    else:
-        log.status = SMSLog.Status.SENT
+    log.provider_sid = str(reply.get("message_id") or "")[:100]
+    log.status = SMSLog.Status.SENT
     log.save(update_fields=["provider_sid", "status", "error_message"])
     return log
 

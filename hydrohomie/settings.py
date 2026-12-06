@@ -139,14 +139,13 @@ LOGIN_URL = "/accounts/login/"
 LOGIN_REDIRECT_URL = "/dashboard/"
 LOGOUT_REDIRECT_URL = "/accounts/login/"
 
-# ---------- SMS (Twilio) ----------
+# ---------- SMS (IPROG SMS) ----------
 # Keys live in .env only. Never put them in code or commit them.
 SMS_ENABLED = os.getenv("SMS_ENABLED", "False") == "True"
-TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "")
-TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "")
-# Use ONE of these two. The messaging service wins if both are set.
-TWILIO_FROM = os.getenv("TWILIO_FROM", "")
-TWILIO_MESSAGING_SERVICE_SID = os.getenv("TWILIO_MESSAGING_SERVICE_SID", "")
+IPROG_API_TOKEN = os.getenv("IPROG_API_TOKEN", "").strip()
+# Optional. IPROG SMS accepts 0, 1 or 2. Blank = use their default.
+_provider = os.getenv("IPROG_SMS_PROVIDER", "").strip()
+IPROG_SMS_PROVIDER = int(_provider) if _provider in ("0", "1", "2") else None
 # Send in a background thread so a slow SMS never delays sensor readings.
 SMS_ASYNC = True
 

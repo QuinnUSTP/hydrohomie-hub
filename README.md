@@ -8,7 +8,7 @@ A local flood-monitoring hub for a barangay. Sensor nodes measure river level an
 2. The node sends one signed LoRa packet: `node,cm,float,seq,mac`.
 3. The hub board (same board type) checks the MAC and the sequence number, then prints one JSON line over USB serial.
 4. `serial_bridge` on the PC reads that line and saves the reading through the Django app.
-5. The app decides whether to raise an alert, shows the dashboard, sends SMS (Twilio) and can publish a summary to the public website.
+5. The app decides whether to raise an alert, shows the dashboard, sends SMS (IPROG SMS) and can publish a summary to the public website.
 
 ## Folder layout
 
