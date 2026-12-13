@@ -8,10 +8,10 @@
 #define USE_GSM  1   // SMS backup through a GSM module on Serial1. Set to 0 if no module is fitted.
 
 // ---- Settings: must match the node sketch ----
-const float    LORA_FREQ_MHZ = 928.0;   // SET THIS after confirming your band
+const float    LORA_FREQ_MHZ = 928.0;
 const float    LORA_BW_KHZ   = 125.0;
-const uint8_t  LORA_SF       = 9;
-const uint8_t  LORA_CR       = 5;
+const uint8_t  LORA_SF       = 12;    // must match LORA_SPREADING_FACTOR in the node sketch
+const uint8_t  LORA_CR       = 8;     // 4/8. In the node sketch this is LORA_CODINGRATE 4
 const uint8_t  LORA_SYNC     = 0x12;
 const uint16_t LORA_PREAMBLE = 8;
 const unsigned long HEARTBEAT_MS = 5000;
