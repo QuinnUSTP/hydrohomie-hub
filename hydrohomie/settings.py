@@ -96,9 +96,13 @@ AUTHENTICATION_BACKENDS = [
 ]
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = timedelta(minutes=15)
+# The Control Center is only opened on the hub laptop itself, so every request comes from
+# 127.0.0.1 and an address-based lockout would lock out everyone at once. The lockout is
+# therefore per username. If the hub is ever opened from other devices, add "ip_address".
 AXES_LOCKOUT_PARAMETERS = ["username"]
 AXES_RESET_ON_SUCCESS = True
 AXES_LOCKOUT_TEMPLATE = "lockout.html"
+SILENCED_SYSTEM_CHECKS = ["axes.W006"]
 
 SESSION_COOKIE_AGE = 60 * 60 * 8
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
@@ -161,6 +165,7 @@ if "test" in sys.argv:
     # Unit tests log in with Django's normal backend. Lockout has its own test.
     AUTHENTICATION_BACKENDS = ["django.contrib.auth.backends.ModelBackend"]
     AXES_ENABLED = False
+    SILENCED_SYSTEM_CHECKS = SILENCED_SYSTEM_CHECKS + ["axes.W003"]
     
 HTTPS_ONLY = os.environ.get("HYDROHOMIE_HTTPS", "0") == "1"
 if HTTPS_ONLY:
