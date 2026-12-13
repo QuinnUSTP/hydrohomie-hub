@@ -10,6 +10,7 @@ SMS_ON = dict(
     SMS_ASYNC=False,
     IPROG_API_TOKEN="token",
     IPROG_SMS_PROVIDER=None,
+    GSM_BACKUP_ENABLED=False,
 )
 
 OK = {"status": 200, "message": "queued", "message_id": "iSms-test1"}

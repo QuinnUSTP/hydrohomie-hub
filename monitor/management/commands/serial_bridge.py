@@ -8,6 +8,7 @@ from django.core.management.base import BaseCommand
 from django.db import OperationalError
 from serial.tools import list_ports
 
+from monitor import gsm_backup
 from monitor.models import SensorNode
 from monitor.serializers import MAX_DISTANCE_CM
 from monitor.services import save_reading
@@ -16,8 +17,7 @@ from monitor.services import save_reading
 KNOWN_VIDS = {0x303A, 0x10C4, 0x1A86, 0x0403}
 
 
-def parse_line(raw):
-    """Turn one serial line into a clean dict, or None if it is not valid."""
+def _json_line(raw):
     text = raw.decode("utf-8", errors="ignore").strip()
     if not text.startswith("{"):
         return None
@@ -25,7 +25,13 @@ def parse_line(raw):
         data = json.loads(text)
     except json.JSONDecodeError:
         return None
-    if not isinstance(data, dict):
+    return data if isinstance(data, dict) else None
+
+
+def parse_line(raw):
+    """Turn one serial line into a clean dict, or None if it is not valid."""
+    data = _json_line(raw)
+    if data is None:
         return None
 
     node = data.get("node")
@@ -42,7 +48,20 @@ def parse_line(raw):
     if float_state not in (0, 1):
         return None
 
-    return {"node": node, "cm": cm, "float": bool(float_state)}
+    gsm = data.get("gsm")
+    if isinstance(gsm, bool) or gsm not in (0, 1, 2):
+        gsm = None
+    return {"node": node, "cm": cm, "float": bool(float_state), "gsm": gsm}
+
+
+def parse_reply(raw):
+    """An answer from the hub's GSM module, or None. Example: {"sms":"sent","id":42}."""
+    data = _json_line(raw)
+    if data is None or not isinstance(data.get("sms"), str):
+        return None
+    if isinstance(data.get("id"), bool) or not isinstance(data.get("id"), int):
+        return None
+    return data
 
 
 class Command(BaseCommand):
@@ -71,10 +90,15 @@ class Command(BaseCommand):
         self.data_timeout = 30
         self.last_saved = {}
         self.warned_nodes = set()
+        self.reset_gsm_state()
 
         preferred = (options["port"] or os.getenv("SERIAL_PORT", "")).strip()
 
         self.log("Serial bridge started. Press Ctrl+C to stop.")
+        try:
+            gsm_backup.recover_after_restart()
+        except OperationalError as exc:
+            self.log(f"Database error while checking the GSM backup: {exc}")
         try:
             while True:
                 ser = self.find_device(preferred)
@@ -163,10 +187,17 @@ class Command(BaseCommand):
 
     def read_loop(self, ser):
         last_data = time.monotonic()
+        self.reset_gsm_state()
         while True:
             raw = ser.readline()
             now = time.monotonic()
-            data = parse_line(raw) if raw else None
+            reply = parse_reply(raw) if raw else None
+            if reply is not None:
+                self.handle_gsm_reply(reply)
+            data = parse_line(raw) if raw and reply is None else None
+            if data is not None and data["node"] == "HUB":
+                self.gsm_level = data["gsm"] or 0
+            self.gsm_tick(ser, now)
 
             if data is None:
                 if now - last_data > self.data_timeout:
@@ -177,6 +208,60 @@ class Command(BaseCommand):
 
             last_data = now
             self.handle_reading(data, now)
+
+    # ---- GSM backup: messages the online SMS service could not send ----
+
+    def reset_gsm_state(self):
+        self.gsm_level = 0          # 0 no module, 1 module but no network, 2 on the network
+        self.gsm_inflight = None    # (SMSLog id, monotonic deadline)
+        self.gsm_next_try = 0.0
+
+    def gsm_tick(self, ser, now):
+        """Hand at most one waiting message to the hub. Runs about once a second."""
+        try:
+            if not gsm_backup.enabled():
+                return
+            if self.gsm_inflight is not None:
+                log_id, deadline = self.gsm_inflight
+                if now >= deadline:
+                    gsm_backup.fail_unknown(log_id)
+                    self.gsm_inflight = None
+                    self.log(f"GSM backup: no answer for message #{log_id}.")
+                return
+            if now < self.gsm_next_try:
+                return
+            self.gsm_next_try = now + 2.0
+            gsm_backup.expire_old()
+            if self.gsm_level < 2:
+                return
+            log = gsm_backup.next_waiting()
+            if log is None:
+                return
+            line = gsm_backup.hub_line(log)
+            if line is None:
+                gsm_backup.fail_bad_message(log)
+                return
+            ser.write(line)
+            ser.flush()
+            gsm_backup.mark_handed_over(log)
+            self.gsm_inflight = (log.pk, now + gsm_backup.REPLY_TIMEOUT_SECONDS)
+            self.log(f"GSM backup: sending message #{log.pk} through the hub's GSM module.")
+        except OperationalError as exc:
+            self.log(f"Database error in the GSM backup: {exc}")
+
+    def handle_gsm_reply(self, reply):
+        try:
+            outcome = gsm_backup.apply_reply(reply)
+        except OperationalError as exc:
+            self.log(f"Database error in the GSM backup: {exc}")
+            return
+        if outcome is None:
+            return
+        if self.gsm_inflight is not None and self.gsm_inflight[0] == reply["id"]:
+            self.gsm_inflight = None
+        if outcome == "retry":
+            self.gsm_next_try = time.monotonic() + 30.0
+        self.log(f"GSM backup: message #{reply['id']} {reply['sms']}.")
 
     def handle_reading(self, data, now):
         node = SensorNode.objects.filter(node_id=data["node"], is_active=True).first()
