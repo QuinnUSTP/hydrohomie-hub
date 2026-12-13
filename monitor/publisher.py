@@ -10,13 +10,14 @@ from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import Alert, AlertThreshold, Announcement, PublishStatus, SensorNode
+from .models import Alert, AlertThreshold, Announcement, EvacuationCenter, PublishStatus, SensorNode
+from .places import clean_path, clean_phone, in_range
 
 logger = logging.getLogger(__name__)
 
 OFFLINE_AFTER = timedelta(seconds=120)
 ALERT_HISTORY = timedelta(days=30)
-MAX_ZONES, MAX_ALERTS, MAX_NOTES = 50, 200, 50
+MAX_ZONES, MAX_ALERTS, MAX_NOTES, MAX_CENTERS = 50, 200, 50, 50
 HINTS = {400: "payload rejected", 401: "token rejected, check PUBLIC_SITE_TOKEN",
          403: "ingest is disabled on the public site, set INGEST_TOKEN there",
          413: "payload too large"}
@@ -93,13 +94,20 @@ def build_snapshot(now=None):
     zones = []
     for node in nodes:
         latest = node.readings.first()
-        zones.append({
+        zone = {
             "key": keys[node.pk],
             "name": name_of(node),
             "state": _zone_state(node, latest, thresholds.get(node.pk), node.pk in active_ids, now),
             "level_cm": _level(node, latest),
             "measured_at": _iso(latest.created_at if latest else node.created_at),
-        })
+        }
+        if in_range(node.latitude, node.longitude):
+            zone["lat"] = round(node.latitude, 6)
+            zone["lng"] = round(node.longitude, 6)
+            path = clean_path(node.road_path)
+            if path:
+                zone["path"] = path
+        zones.append(zone)
 
     by_pk = {n.pk: n for n in nodes}
     since = now - ALERT_HISTORY
@@ -125,8 +133,21 @@ def build_snapshot(now=None):
         "active": True,
     } for n in notes]
 
-    return {"schema": 1, "sent_at": _iso(now), "replace": ["zones", "announcements"],
-            "zones": zones, "alerts": alerts, "announcements": announcements}
+    center_rows = EvacuationCenter.objects.filter(is_public=True).order_by("name")[:MAX_CENTERS]
+    centers = [{
+        "id": f"center-{c.pk}",
+        "name": c.name[:120],
+        "address": c.address[:250],
+        "lat": round(c.latitude, 6),
+        "lng": round(c.longitude, 6),
+        "capacity": min(c.capacity, 100000),
+        "occupied": min(c.occupied, c.capacity, 100000),
+        "open": c.is_open,
+        "phone": clean_phone(c.phone),
+    } for c in center_rows if in_range(c.latitude, c.longitude)]
+
+    return {"schema": 1, "sent_at": _iso(now), "replace": ["zones", "announcements", "centers"],
+            "zones": zones, "alerts": alerts, "announcements": announcements, "centers": centers}
 
 
 def send(payload, url, token, timeout=10):
@@ -171,4 +192,3 @@ def publish_once(now=None, sender=send):
     status.last_error = ""
     status.save()
     return True
-
