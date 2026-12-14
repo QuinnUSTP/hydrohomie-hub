@@ -85,7 +85,7 @@ class SnapshotTests(TestCase):
     def test_envelope_asks_the_public_site_to_replace_and_has_a_timezone(self):
         snapshot = build_snapshot()
         self.assertEqual(snapshot["schema"], 1)
-        self.assertEqual(snapshot["replace"], ["zones", "announcements"])
+        self.assertEqual(snapshot["replace"], ["zones", "announcements", "centers"])
         self.assertRegex(snapshot["sent_at"], r"[+-]\d{2}:\d{2}$")
 
     def test_no_private_data_is_ever_sent(self):
