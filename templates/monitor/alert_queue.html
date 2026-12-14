@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Alerts - HydroHomie{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">Alerts</h1>
+<p class="text-body-secondary">Flood alerts waiting for a staff member to send. If nobody answers before the timer ends, the alert is sent automatically.</p>
+
+{% for alert in pending %}
+<form method="post" class="card border-warning mb-3 alert-card" data-seconds="{{ alert.seconds_left }}">
+  {% csrf_token %}
+  <div class="card-body">
+    <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+      <div>
+        <h2 class="h5 mb-0">{{ alert.node.public_name|default:alert.node.name }}</h2>
+        <div class="text-body-secondary small">{{ alert.node.location|default:alert.node.node_id }} &middot; {{ alert.distance_cm|floatformat:1 }} cm from the sensor (limit {{ alert.threshold_cm|floatformat:1 }} cm) &middot; {{ alert.created_at|date:"M d H:i" }}</div>
+      </div>
+      <div class="text-end">
+        <span class="badge text-bg-warning">Sends automatically in <span class="countdown">{{ alert.seconds_left }}s</span></span>
+        <div class="small text-body-secondary mt-1">{{ alert.recipient_count }} resident{{ alert.recipient_count|pluralize }} will be texted</div>
+      </div>
+    </div>
+    <label class="form-label" for="message-{{ alert.pk }}">Message</label>
+    <textarea id="message-{{ alert.pk }}" name="message" rows="3" maxlength="{{ limit }}" class="form-control message-box">{{ alert.sms_message }}</textarea>
+    <div class="form-text"><span class="char-count">{{ alert.message_length }}</span> / {{ limit }} characters. Plain text, no web links.</div>
+    <div class="mt-3 d-flex gap-2">
+      <button type="submit" formaction="{% url 'alert-send' alert.pk %}" class="btn btn-danger">Send now</button>
+      <button type="submit" formaction="{% url 'alert-dismiss' alert.pk %}" class="btn btn-outline-secondary">Dismiss</button>
+    </div>
+  </div>
+</form>
+{% empty %}
+<div class="alert alert-success">Nothing is waiting. Flood alerts that need approval will appear here.</div>
+{% endfor %}
+
+<h2 class="h5 mt-4 mb-2">Recent alerts</h2>
+<div class="table-responsive">
+  <table class="table table-sm table-striped align-middle bg-white">
+    <thead>
+      <tr><th>Time</th><th>Zone</th><th>Water</th><th>Messages</th><th>Handled by</th></tr>
+    </thead>
+    <tbody>
+      {% for alert in recent %}
+      <tr>
+        <td class="text-nowrap">{{ alert.created_at|date:"M d H:i" }}</td>
+        <td>{{ alert.node.public_name|default:alert.node.name }}</td>
+        <td>{{ alert.get_status_display }}</td>
+        <td>{{ alert.get_sms_state_display }}</td>
+        <td>{% if alert.reviewed_by %}{{ alert.reviewed_by.username }}{% else %}-{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="text-center text-body-secondary">No alerts yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var cards = document.querySelectorAll(".alert-card");
+  var dirty = false;
+  function show(card, left) {
+    var m = Math.floor(left / 60), s = left % 60;
+    card.querySelector(".countdown").textContent = m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  cards.forEach(function (card) {
+    var box = card.querySelector(".message-box");
+    var count = card.querySelector(".char-count");
+    box.addEventListener("input", function () { dirty = true; count.textContent = box.value.length; });
+    show(card, parseInt(card.dataset.seconds, 10));
+  });
+  setInterval(function () {
+    var expired = false;
+    cards.forEach(function (card) {
+      var left = parseInt(card.dataset.seconds, 10) - 1;
+      card.dataset.seconds = Math.max(left, 0);
+      show(card, Math.max(left, 0));
+      if (left <= -2) expired = true;
+    });
+    if (expired) location.reload();
+  }, 1000);
+  setInterval(function () { if (!dirty) location.reload(); }, 20000);
+})();
+</script>
+{% endblock %}

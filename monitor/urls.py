@@ -1,12 +1,15 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import pages, place_pages
+from . import alert_pages, pages, place_pages
 
 urlpatterns = [
     path("", RedirectView.as_view(url="/dashboard/")),
     path("robots.txt", pages.robots_txt, name="robots"),
     path("dashboard/", pages.MonitoringView.as_view(), name="dashboard"),
+    path("dashboard/alerts/", alert_pages.AlertQueueView.as_view(), name="alert-queue"),
+    path("dashboard/alerts/<int:pk>/send/", alert_pages.AlertSendView.as_view(), name="alert-send"),
+    path("dashboard/alerts/<int:pk>/dismiss/", alert_pages.AlertDismissView.as_view(), name="alert-dismiss"),
     path("dashboard/thresholds/", pages.ThresholdListView.as_view(), name="thresholds"),
     path("dashboard/thresholds/add/", pages.ThresholdCreateView.as_view(), name="threshold-add"),
     path("dashboard/thresholds/<int:pk>/edit/", pages.ThresholdUpdateView.as_view(), name="threshold-edit"),

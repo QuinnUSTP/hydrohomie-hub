@@ -73,6 +73,15 @@ class AlertThreshold(models.Model):
         help_text="Minimum minutes between repeated alerts for the same node.",
     )
     is_active = models.BooleanField(default=True)
+    require_approval = models.BooleanField(
+        default=False,
+        help_text="Ask staff to confirm before the flood alert SMS is sent.",
+    )
+    approval_wait_minutes = models.PositiveIntegerField(
+        default=5,
+        validators=[MinValueValidator(1)],
+        help_text="If nobody answers within this many minutes, the alert SMS is sent automatically.",
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
@@ -83,6 +92,13 @@ class Alert(models.Model):
     class Status(models.TextChoices):
         ACTIVE = "ACTIVE", "Active"
         RESOLVED = "RESOLVED", "Resolved"
+
+    class SmsState(models.TextChoices):
+        AUTO = "AUTO", "Automatic (no staff step)"
+        PENDING = "PENDING", "Waiting for staff"
+        APPROVED = "APPROVED", "Approved by staff"
+        TIMED_OUT = "TIMED_OUT", "Sent after the safety timer"
+        DISMISSED = "DISMISSED", "Dismissed by staff"
 
     node = models.ForeignKey(
         SensorNode, on_delete=models.CASCADE, related_name="alerts"
@@ -104,6 +120,19 @@ class Alert(models.Model):
     )
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     resolved_at = models.DateTimeField(null=True, blank=True)
+    sms_state = models.CharField(
+        max_length=10, choices=SmsState.choices, default=SmsState.AUTO, db_index=True
+    )
+    sms_message = models.TextField(blank=True)
+    auto_send_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_alerts",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]

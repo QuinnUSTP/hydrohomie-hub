@@ -4,6 +4,8 @@ from .models import AlertThreshold, Announcement, EvacuationCenter, Resident, Se
 from .places import PHONE_RE, PathError, parse_path, path_to_text
 from .roles import ADMIN, ROLE_CHOICES, VIEWER, set_role
 
+DEFAULT_APPROVAL_WAIT_MINUTES = 5
+
 class BootstrapFormMixin:
     """Add Bootstrap CSS classes to every form field."""
 
@@ -22,7 +24,19 @@ class BootstrapFormMixin:
 class ThresholdForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = AlertThreshold
-        fields = ["node", "alert_distance_cm", "cooldown_minutes", "is_active"]
+        fields = ["node", "alert_distance_cm", "cooldown_minutes", "is_active",
+                  "require_approval", "approval_wait_minutes"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["approval_wait_minutes"].required = False
+        # New thresholds ask staff first. Existing ones keep whatever they have.
+        if not self.instance.pk and not self.is_bound:
+            self.initial["require_approval"] = True
+
+    def clean_approval_wait_minutes(self):
+        value = self.cleaned_data.get("approval_wait_minutes")
+        return DEFAULT_APPROVAL_WAIT_MINUTES if value is None else value
 
 
 class AnnouncementForm(BootstrapFormMixin, forms.ModelForm):

@@ -1,7 +1,12 @@
+import logging
+
 from django.db import transaction
 
+from .alert_approval import hold_for_approval, process_due_alerts
 from .models import Alert, AlertThreshold, SensorReading
 from .sms import dispatch_alert_sms
+
+logger = logging.getLogger(__name__)
 
 
 def evaluate_alert(reading):
@@ -65,5 +70,18 @@ def save_reading(node, distance_cm, float_triggered):
 
     # After the database commit, so the SMS job always sees the saved alert.
     if new_alert is not None:
-        dispatch_alert_sms(new_alert)
+        try:
+            held = hold_for_approval(new_alert)
+        except Exception:
+            # If the queue fails, warn residents as before rather than say nothing.
+            logger.exception("Could not queue alert %s for approval", new_alert.pk)
+            held = False
+        if not held:
+            dispatch_alert_sms(new_alert)
+
+    # Every reading also checks the safety timer of alerts waiting for staff.
+    try:
+        process_due_alerts()
+    except Exception:
+        logger.exception("Could not process waiting alerts")
     return reading
