@@ -6,6 +6,10 @@ from .models import AuditLog
 from .roles import OPERATOR, VIEWER, set_role
 
 S = HelpRequest.Status
+RESCUE_ACTIONS = [
+    "Acknowledged help request", "Deployed rescuers",
+    "Rescuers arrived", "Resolved help request",
+]
 
 
 class RescueTests(TestCase):
@@ -55,7 +59,9 @@ class RescueTests(TestCase):
         for field in ("acknowledged_at", "deployed_at", "arrived_at", "resolved_at"):
             self.assertIsNotNone(getattr(self.req, field), field)
         self.assertEqual(self.req.handled_by, self.operator)
-        self.assertEqual(AuditLog.objects.filter(username="op").count(), 4)
+        logged = list(AuditLog.objects.filter(username="op", action__in=RESCUE_ACTIONS)
+                      .order_by("id").values_list("action", flat=True))
+        self.assertEqual(logged, RESCUE_ACTIONS)
 
     def test_a_stale_or_double_click_does_not_skip_a_step(self):
         self.client.force_login(self.operator)
@@ -64,6 +70,7 @@ class RescueTests(TestCase):
         self.advance("ARRIVED")
         self.req.refresh_from_db()
         self.assertEqual(self.req.status, S.ACKNOWLEDGED)
+        self.assertEqual(AuditLog.objects.filter(action__in=RESCUE_ACTIONS).count(), 1)
 
     def test_viewer_cannot_advance(self):
         self.client.force_login(self.viewer)
