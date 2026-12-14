@@ -58,7 +58,7 @@ class NodePublicForm(BootstrapFormMixin, forms.ModelForm):
 
     class Meta:
         model = SensorNode
-        fields = ["is_public", "public_name", "sensor_height_cm", "latitude", "longitude"]
+        fields = ["is_public", "public_name", "sensor_height_cm", "latitude", "longitude", "use_gps"]
         help_texts = {
             "latitude": "Position of the sensor, for example 8.4801. Put it on the road or river bank, not at a house.",
             "longitude": "For example 124.6503. Copy both numbers from Google Maps by right-clicking the spot.",

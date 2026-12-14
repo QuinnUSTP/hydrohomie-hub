@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand
 from django.db import OperationalError
 from serial.tools import list_ports
 
-from monitor import gsm_backup
+from monitor import gps, gsm_backup
 from monitor.models import SensorNode
 from monitor.serializers import MAX_DISTANCE_CM
 from monitor.services import save_reading
@@ -62,6 +62,11 @@ def parse_reply(raw):
     if isinstance(data.get("id"), bool) or not isinstance(data.get("id"), int):
         return None
     return data
+
+
+def parse_position(raw):
+    """A node position from the hub, or None. Example: {"node":"node1","lat":8.48,"lng":124.65}."""
+    return gps.parse_position(_json_line(raw))
 
 
 class Command(BaseCommand):
@@ -199,6 +204,12 @@ class Command(BaseCommand):
                 self.gsm_level = data["gsm"] or 0
             self.gsm_tick(ser, now)
 
+            position = parse_position(raw) if raw and reply is None and data is None else None
+            if position is not None:
+                last_data = now
+                self.handle_position(position)
+                continue
+
             if data is None:
                 if now - last_data > self.data_timeout:
                     raise serial.SerialException(
@@ -262,6 +273,19 @@ class Command(BaseCommand):
         if outcome == "retry":
             self.gsm_next_try = time.monotonic() + 30.0
         self.log(f"GSM backup: message #{reply['id']} {reply['sms']}.")
+
+    def handle_position(self, position):
+        node_id, lat, lng = position
+        try:
+            node = SensorNode.objects.filter(node_id=node_id, is_active=True).first()
+            if node is None:
+                return
+            outcome = gps.apply_position(node, lat, lng)
+        except OperationalError as exc:
+            self.log(f"Database error, GPS position skipped: {exc}")
+            return
+        if outcome is not None:
+            self.log(f"GPS position {outcome} for {node_id}: {lat:.6f}, {lng:.6f}")
 
     def handle_reading(self, data, now):
         node = SensorNode.objects.filter(node_id=data["node"], is_active=True).first()
