@@ -1,0 +1,62 @@
+{% for r in active %}
+<div class="card shadow-sm mb-3{% if r.status == 'NEW' %} border-danger border-2{% endif %}">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+      <div>
+        <span class="badge text-bg-danger">{{ r.get_kind_display }}</span>
+        {% if r.is_test %}<span class="badge text-bg-secondary">TEST</span>{% endif %}
+        <span class="badge text-bg-{% if r.status == 'NEW' %}danger{% elif r.status == 'ARRIVED' %}success{% else %}warning{% endif %}">{{ r.get_status_display }}</span>
+      </div>
+      <div class="small text-body-secondary">Received {{ r.created_at|timesince }} ago</div>
+    </div>
+    <div class="mt-2">
+      <strong>{{ r.resident_name|default:"Unknown resident" }}</strong>
+      {% if r.phone_number %} &middot; <a href="tel:{{ r.phone_number }}">{{ r.phone_number }}</a>{% endif %}
+    </div>
+    {% if r.message %}<p class="mb-1">{{ r.message }}</p>{% endif %}
+    <div class="small">
+      {% if r.latitude is not None and r.longitude is not None %}
+        Location: {{ r.latitude|stringformat:"f" }}, {{ r.longitude|stringformat:"f" }}
+        {% if r.accuracy_m %}(about {{ r.accuracy_m|floatformat:0 }} m){% endif %}
+        {% if r.location_source %}&middot; {{ r.location_source }}{% endif %}
+        &middot; <a href="https://www.google.com/maps?q={{ r.latitude|stringformat:'f' }},{{ r.longitude|stringformat:'f' }}" target="_blank" rel="noopener">Open in maps</a>
+      {% else %}
+        <span class="text-danger">No location was sent.</span>
+      {% endif %}
+    </div>
+    <div class="small text-body-secondary mt-1">
+      {% if r.acknowledged_at %}Acknowledged {{ r.acknowledged_at|time:"H:i" }}{% endif %}
+      {% if r.deployed_at %} &middot; Deployed {{ r.deployed_at|time:"H:i" }}{% endif %}
+      {% if r.arrived_at %} &middot; Arrived {{ r.arrived_at|time:"H:i" }}{% endif %}
+    </div>
+    {% if is_operator and r.action_label %}
+    <form method="post" action="{% url 'rescue-advance' r.pk %}" class="mt-3">
+      {% csrf_token %}
+      <input type="hidden" name="current" value="{{ r.status }}">
+      <button type="submit" class="btn btn-{% if r.status == 'NEW' %}danger{% else %}primary{% endif %}">{{ r.action_label }}</button>
+      <span class="small text-body-secondary ms-2">{{ r.action_hint }}</span>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% empty %}
+<div class="alert alert-secondary">No open help requests.</div>
+{% endfor %}
+{% if recent %}
+<h2 class="h6 mt-4">Recently resolved</h2>
+<div class="table-responsive">
+  <table class="table table-sm bg-white">
+    <thead><tr><th>Type</th><th>Resident</th><th>Received</th><th>Resolved</th></tr></thead>
+    <tbody>
+      {% for r in recent %}
+      <tr>
+        <td>{{ r.get_kind_display }}{% if r.is_test %} (test){% endif %}</td>
+        <td>{{ r.resident_name|default:"Unknown" }}</td>
+        <td>{{ r.created_at|date:"M d H:i" }}</td>
+        <td>{{ r.resolved_at|date:"M d H:i" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}

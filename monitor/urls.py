@@ -1,7 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import alert_pages, broadcast_pages, pages, place_pages
+from . import alert_pages, broadcast_pages, pages, place_pages, rescue_pages
 
 urlpatterns = [
     path("", RedirectView.as_view(url="/dashboard/")),
@@ -10,6 +10,10 @@ urlpatterns = [
     path("dashboard/alerts/", alert_pages.AlertQueueView.as_view(), name="alert-queue"),
     path("dashboard/alerts/<int:pk>/send/", alert_pages.AlertSendView.as_view(), name="alert-send"),
     path("dashboard/alerts/<int:pk>/dismiss/", alert_pages.AlertDismissView.as_view(), name="alert-dismiss"),
+    path("dashboard/rescue/", rescue_pages.RescueView.as_view(), name="rescue"),
+    path("dashboard/rescue/state/", rescue_pages.RescueStateView.as_view(), name="rescue-state"),
+    path("dashboard/rescue/test/", rescue_pages.RescueTestView.as_view(), name="rescue-test"),
+    path("dashboard/rescue/<int:pk>/advance/", rescue_pages.RescueAdvanceView.as_view(), name="rescue-advance"),
     path("dashboard/broadcast/", broadcast_pages.BroadcastView.as_view(), name="broadcast"),
     path("dashboard/thresholds/", pages.ThresholdListView.as_view(), name="thresholds"),
     path("dashboard/thresholds/add/", pages.ThresholdCreateView.as_view(), name="threshold-add"),
