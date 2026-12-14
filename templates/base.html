@@ -31,6 +31,7 @@
         <a class="side-link {% if current == 'residents' %}active{% endif %}" href="{% url 'residents' %}">Residents</a>
         <a class="side-link {% if current == 'sms-log' %}active{% endif %}" href="{% url 'sms-log' %}">SMS Log</a>
         <a class="side-link {% if current == 'public-site' %}active{% endif %}" href="{% url 'public-site' %}">Public site</a>
+        <a class="side-link {% if current == 'centers' or current == 'center-add' or current == 'center-edit' or current == 'center-delete' %}active{% endif %}" href="{% url 'centers' %}">Evacuation centers</a>
         <a class="side-link {% if current == 'nodes' or current == 'node-add' or current == 'node-edit' %}active{% endif %}" href="{% url 'nodes' %}">Nodes</a>
         {% endif %}
         {% if is_admin %}

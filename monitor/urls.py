@@ -1,7 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import pages
+from . import pages, place_pages
 
 urlpatterns = [
     path("", RedirectView.as_view(url="/dashboard/")),
@@ -22,14 +22,16 @@ urlpatterns = [
     path("dashboard/public-site/", pages.PublicSiteView.as_view(), name="public-site"),
     path("dashboard/public-site/send/", pages.PublicSiteSendView.as_view(), name="public-site-send"),
     path("dashboard/public-site/zones/<int:pk>/", pages.NodePublicUpdateView.as_view(), name="public-site-zone"),
+    path("dashboard/centers/", place_pages.CenterListView.as_view(), name="centers"),
+    path("dashboard/centers/add/", place_pages.CenterCreateView.as_view(), name="center-add"),
+    path("dashboard/centers/<int:pk>/edit/", place_pages.CenterUpdateView.as_view(), name="center-edit"),
+    path("dashboard/centers/<int:pk>/delete/", place_pages.CenterDeleteView.as_view(), name="center-delete"),
     path("setup/", pages.SetupView.as_view(), name="setup"),
     path("dashboard/nodes/", pages.NodeListView.as_view(), name="nodes"),
     path("dashboard/nodes/add/", pages.NodeCreateView.as_view(), name="node-add"),
     path("dashboard/nodes/<int:pk>/edit/", pages.NodeUpdateView.as_view(), name="node-edit"),
-    path("dashboard/system/", pages.SystemStatusView.as_view(), name="system-status"),path("dashboard/system/", pages.SystemStatusView.as_view(), name="system-status"),
     path("dashboard/system/", pages.SystemStatusView.as_view(), name="system-status"),
     path("dashboard/settings/", pages.ControlSettingsView.as_view(), name="control-settings"),
-    path("dashboard/system/", pages.SystemStatusView.as_view(), name="system-status"),
     path("dashboard/users/", pages.UserListView.as_view(), name="users"),
     path("dashboard/users/add/", pages.UserCreateView.as_view(), name="user-add"),
     path("dashboard/users/<int:pk>/edit/", pages.UserEditView.as_view(), name="user-edit"),

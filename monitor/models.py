@@ -29,6 +29,9 @@ class SensorNode(models.Model):
         null=True, blank=True, validators=[MinValueValidator(0)],
         help_text="Distance in cm from the sensor down to the river bed (zero level). "
                   "When set, the public site shows water level = this minus the measured distance.")
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+    road_path = models.JSONField(default=list, blank=True)
 
 
 
@@ -260,3 +263,22 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"{self.username} {self.action} {self.target}"
+
+
+class EvacuationCenter(models.Model):
+    name = models.CharField(max_length=120)
+    address = models.CharField(max_length=250, blank=True)
+    latitude = models.FloatField()
+    longitude = models.FloatField()
+    capacity = models.PositiveIntegerField(default=100)
+    occupied = models.PositiveIntegerField(default=0)
+    is_open = models.BooleanField(default=True)
+    phone = models.CharField(max_length=30, blank=True)
+    is_public = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
