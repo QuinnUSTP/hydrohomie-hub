@@ -5,30 +5,54 @@
   <h1 class="h4 mb-0">Evacuation centers</h1>
   <a href="{% url 'center-add' %}" class="btn btn-primary btn-sm">Add center</a>
 </div>
+{% if full_open_count %}
+<div class="alert alert-danger" role="alert">
+  <strong>{{ full_open_count }}</strong> open center{{ full_open_count|pluralize }} {{ full_open_count|pluralize:"is,are" }} full.
+  Mark {{ full_open_count|pluralize:"it,them" }} closed so people are sent to another center.
+</div>
+{% endif %}
 <p class="text-body-secondary small">
   Centers marked "Show publicly" are sent to the public website and the phone app with their position,
-  how many people are inside and whether they are open. Update the number of people during an evacuation.
+  how many people are inside and whether they are open. Use the buttons to update the count as people arrive or leave.
+  The bar turns amber at 80% and red when the center is full.
 </p>
 <div class="table-responsive">
   <table class="table table-sm table-striped align-middle bg-white">
     <thead>
-      <tr><th>Name</th><th>Position</th><th>People inside</th><th>Open</th><th>Shown publicly</th><th></th></tr>
+      <tr><th>Name</th><th style="min-width:220px">People inside</th><th>Open</th><th>Shown publicly</th><th></th></tr>
     </thead>
     <tbody>
       {% for c in centers %}
       <tr>
-        <td>{{ c.name }}{% if c.address %} <span class="text-body-secondary">{{ c.address }}</span>{% endif %}</td>
-        <td>{{ c.latitude }}, {{ c.longitude }}</td>
-        <td>{{ c.occupied }} of {{ c.capacity }}</td>
+        <td>{{ c.name }}{% if c.address %} <span class="text-body-secondary">{{ c.address }}</span>{% endif %}
+          <div class="small text-body-secondary">{{ c.latitude }}, {{ c.longitude }}</div></td>
+        <td>
+          <div class="progress" role="progressbar" aria-label="People inside {{ c.name }}"
+               aria-valuenow="{{ c.width }}" aria-valuemin="0" aria-valuemax="100" style="height:14px">
+            <div class="progress-bar {{ c.bar }}" style="width: {{ c.width }}%"></div>
+          </div>
+          <div class="small mt-1">{{ c.occupied }} of {{ c.capacity }} ({{ c.percent }}%){% if c.is_full %} <strong class="text-danger">FULL</strong>{% endif %}</div>
+          <form method="post" action="{% url 'center-adjust' c.pk %}" class="mt-1 d-flex gap-1">
+            {% csrf_token %}
+            <button name="action" value="minus5" class="btn btn-outline-secondary btn-sm">-5</button>
+            <button name="action" value="minus1" class="btn btn-outline-secondary btn-sm">-1</button>
+            <button name="action" value="plus1" class="btn btn-outline-secondary btn-sm">+1</button>
+            <button name="action" value="plus5" class="btn btn-outline-secondary btn-sm">+5</button>
+          </form>
+        </td>
         <td>{% if c.is_open %}<span class="badge text-bg-success">Open</span>{% else %}<span class="badge text-bg-secondary">Closed</span>{% endif %}</td>
         <td>{% if c.is_public %}Yes{% else %}No{% endif %}</td>
-        <td class="text-end">
+        <td class="text-end text-nowrap">
+          <form method="post" action="{% url 'center-adjust' c.pk %}" class="d-inline">
+            {% csrf_token %}
+            <button name="action" value="toggle" class="btn btn-sm {% if c.is_open %}btn-outline-dark{% else %}btn-outline-success{% endif %}">{% if c.is_open %}Mark closed{% else %}Mark open{% endif %}</button>
+          </form>
           <a href="{% url 'center-edit' c.pk %}" class="btn btn-outline-primary btn-sm">Edit</a>
           <a href="{% url 'center-delete' c.pk %}" class="btn btn-outline-danger btn-sm">Delete</a>
         </td>
       </tr>
       {% empty %}
-      <tr><td colspan="6" class="text-center text-body-secondary">No evacuation centers yet.</td></tr>
+      <tr><td colspan="5" class="text-center text-body-secondary">No evacuation centers yet.</td></tr>
       {% endfor %}
     </tbody>
   </table>
