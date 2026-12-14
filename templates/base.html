@@ -1,4 +1,4 @@
-{% load static alert_tags %}<!doctype html>
+{% load static alert_tags rescue_tags %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -11,7 +11,7 @@
 <body class="{% if user.is_authenticated %}app{% else %}auth{% endif %}">
 <div class="{% if user.is_authenticated %}app-shell{% else %}auth-shell{% endif %}">
 {% if user.is_authenticated %}
-{% if is_operator %}{% pending_alert_count as pending_alerts %}{% endif %}
+{% if is_operator %}{% pending_alert_count as pending_alerts %}{% new_help_count as new_help %}{% endif %}
 {% with current=request.resolver_match.url_name %}
   <aside class="sidebar">
     <div class="sidebar-head">
@@ -27,6 +27,7 @@
         <a class="side-link {% if current == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Monitoring</a>
         {% if is_operator %}
         <div class="side-label">Operations</div>
+        <a class="side-link {% if current == 'rescue' %}active{% endif %}" href="{% url 'rescue' %}">Rescue{% if new_help %} <span class="badge text-bg-danger">{{ new_help }}</span>{% endif %}</a>
         <a class="side-link {% if current == 'alert-queue' %}active{% endif %}" href="{% url 'alert-queue' %}">Alerts{% if pending_alerts %} <span class="badge text-bg-warning">{{ pending_alerts }}</span>{% endif %}</a>
         <a class="side-link {% if current == 'broadcast' %}active{% endif %}" href="{% url 'broadcast' %}">Broadcast</a>
         <a class="side-link {% if current == 'thresholds' %}active{% endif %}" href="{% url 'thresholds' %}">Thresholds</a>
@@ -56,6 +57,12 @@
 {% endif %}
   <main class="{% if user.is_authenticated %}app-main{% else %}auth-main{% endif %}">
     <div class="{% if user.is_authenticated %}app-content{% else %}auth-content{% endif %}">
+      {% if user.is_authenticated and is_operator and new_help and request.resolver_match.url_name != 'rescue' %}
+        <div class="alert alert-danger d-flex justify-content-between align-items-center" role="alert">
+          <span><strong>{{ new_help }}</strong> help request{{ new_help|pluralize }} waiting for a response.</span>
+          <a class="btn btn-sm btn-danger" href="{% url 'rescue' %}">Open Rescue</a>
+        </div>
+      {% endif %}
       {% if user.is_authenticated and is_operator and pending_alerts and request.resolver_match.url_name != 'alert-queue' %}
         <div class="alert alert-warning d-flex justify-content-between align-items-center" role="alert">
           <span><strong>{{ pending_alerts }}</strong> flood alert{{ pending_alerts|pluralize }} waiting for staff.</span>
