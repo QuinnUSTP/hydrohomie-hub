@@ -105,3 +105,17 @@ class ThresholdFormDefaultTests(TestCase):
         node = SensorNode.objects.create(node_id="Z9", name="Zone 9")
         threshold = AlertThreshold.objects.create(node=node, alert_distance_cm=30)
         self.assertFalse(ThresholdForm(instance=threshold)["require_approval"].value())
+
+    def test_wait_minutes_is_optional_and_defaults_to_five(self):
+        node = SensorNode.objects.create(node_id="Z8", name="Zone 8")
+        form = ThresholdForm(data={"node": node.pk, "alert_distance_cm": 25,
+                                   "cooldown_minutes": 15, "is_active": "on"})
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["approval_wait_minutes"], 5)
+
+    def test_wait_minutes_must_be_at_least_one(self):
+        node = SensorNode.objects.create(node_id="Z7", name="Zone 7")
+        form = ThresholdForm(data={"node": node.pk, "alert_distance_cm": 25,
+                                   "cooldown_minutes": 15, "approval_wait_minutes": 0})
+        self.assertFalse(form.is_valid())
+        self.assertIn("approval_wait_minutes", form.errors)
