@@ -22,7 +22,14 @@ class BootstrapFormMixin:
 class ThresholdForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = AlertThreshold
-        fields = ["node", "alert_distance_cm", "cooldown_minutes", "is_active"]
+        fields = ["node", "alert_distance_cm", "cooldown_minutes", "is_active",
+                  "require_approval", "approval_wait_minutes"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # New thresholds ask staff first. Existing ones keep whatever they have.
+        if not self.instance.pk and not self.is_bound:
+            self.initial["require_approval"] = True
 
 
 class AnnouncementForm(BootstrapFormMixin, forms.ModelForm):
