@@ -32,6 +32,9 @@ class SensorNode(models.Model):
     latitude = models.FloatField(null=True, blank=True)
     longitude = models.FloatField(null=True, blank=True)
     road_path = models.JSONField(default=list, blank=True)
+    use_gps = models.BooleanField(
+        default=False,
+        help_text="Let the node's GPS update this position. Off: GPS only fills it in when empty.")
 
 
 
