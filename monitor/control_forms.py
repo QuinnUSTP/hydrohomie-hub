@@ -12,6 +12,9 @@ class ControlSettingsForm(forms.Form):
     iprog_sms_provider = forms.ChoiceField(
         required=False, label="IPROG SMS provider (leave on default unless IPROG tells you otherwise)",
         choices=[("", "Default"), ("0", "0"), ("1", "1"), ("2", "2")])
+    gsm_backup_enabled = forms.BooleanField(
+        required=False, label="Use the GSM module as a backup when online SMS fails",
+        help_text="Needs the hub board with a powered GSM module and a SIM. Restart the services after changing it.")
     public_publish_enabled = forms.BooleanField(required=False, label="Publish to the public site")
     public_site_url = forms.CharField(required=False, max_length=200, label="Public site address")
     public_site_token = forms.CharField(

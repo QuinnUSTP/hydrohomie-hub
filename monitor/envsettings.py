@@ -9,6 +9,7 @@ FIELDS = {
     "sms_enabled": ("SMS_ENABLED", "bool"),
     "iprog_api_token": ("IPROG_API_TOKEN", "secret"),
     "iprog_sms_provider": ("IPROG_SMS_PROVIDER", "text"),
+    "gsm_backup_enabled": ("GSM_BACKUP_ENABLED", "bool"),
     "public_publish_enabled": ("PUBLIC_PUBLISH_ENABLED", "bool"),
     "public_site_url": ("PUBLIC_SITE_URL", "text"),
     "public_site_token": ("PUBLIC_SITE_TOKEN", "secret"),
