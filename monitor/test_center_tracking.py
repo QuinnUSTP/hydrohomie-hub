@@ -42,8 +42,10 @@ class CenterTrackingTests(TestCase):
         self.gym.refresh_from_db()
         self.assertEqual(self.gym.occupied, 15)
         self.client.post(url, {"action": "minus1"})
-        self.client.post(url, {"action": "minus5"})
-        self.client.post(url, {"action": "minus5"})
+        self.gym.refresh_from_db()
+        self.assertEqual(self.gym.occupied, 14)
+        for _ in range(4):
+            self.client.post(url, {"action": "minus5"})
         self.gym.refresh_from_db()
         self.assertEqual(self.gym.occupied, 0)
 
