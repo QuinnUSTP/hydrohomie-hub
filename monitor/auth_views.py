@@ -193,5 +193,3 @@ class OTPVerifyView(OTPFlowView):
         if AxesProxyHandler.is_locked(request, credentials):
             return get_lockout_response(request, credentials=credentials)
         return render(request, self.template_name, {"error": "That code is not valid. Try again."})
-
-
