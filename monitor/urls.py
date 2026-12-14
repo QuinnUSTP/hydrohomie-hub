@@ -29,6 +29,7 @@ urlpatterns = [
     path("dashboard/centers/", place_pages.CenterListView.as_view(), name="centers"),
     path("dashboard/centers/add/", place_pages.CenterCreateView.as_view(), name="center-add"),
     path("dashboard/centers/<int:pk>/edit/", place_pages.CenterUpdateView.as_view(), name="center-edit"),
+    path("dashboard/centers/<int:pk>/adjust/", place_pages.CenterAdjustView.as_view(), name="center-adjust"),
     path("dashboard/centers/<int:pk>/delete/", place_pages.CenterDeleteView.as_view(), name="center-delete"),
     path("setup/", pages.SetupView.as_view(), name="setup"),
     path("dashboard/nodes/", pages.NodeListView.as_view(), name="nodes"),
