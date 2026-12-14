@@ -50,6 +50,8 @@ Settings live in a `.env` file in the data folder, never in Git. Staff can edit 
 
 An account with no role has no access. Admins manage accounts on the Users page.
 
+Admins must enroll an authenticator app on first sign-in and use its code at each login. Save the one-time backup codes shown during enrollment; see `docs/runbook.md` to reset an authenticator if needed.
+
 ## Firmware
 
 ```bat

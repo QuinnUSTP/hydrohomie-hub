@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Authenticator backup codes - HydroHomie{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+  <div class="col-md-7 col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h1 class="h4 mb-3">Save your backup codes</h1>
+        <p>Each code works once. Store these somewhere safe; they will not be shown again.</p>
+        <ul class="list-group mb-3">
+          {% for code in codes %}<li class="list-group-item"><code>{{ code }}</code></li>{% endfor %}
+        </ul>
+        <a class="btn btn-primary w-100" href="{{ continue_url }}">Continue to HydroHomie</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

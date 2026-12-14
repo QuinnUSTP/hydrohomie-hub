@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from dotenv import dotenv_values
+from .test_auth_helpers import force_otp_login
 
 BASE = {"public_publish_interval": "30", "iprog_sms_provider": "", "serial_port": "",
         "public_site_url": ""}
@@ -24,7 +25,7 @@ class ControlSettingsTests(TestCase):
         self.url = reverse("control-settings")
 
     def post(self, **extra):
-        self.client.force_login(self.staff)
+        force_otp_login(self.client, self.staff)
         return self.client.post(self.url, {**BASE, **extra})
 
     def test_requires_staff(self):

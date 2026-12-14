@@ -4,6 +4,7 @@ from django.urls import reverse
 from rest_framework.test import APIRequestFactory
 
 from .roles import ADMIN, OPERATOR, VIEWER, RoleAllowed, role_of, set_role
+from .test_auth_helpers import force_otp_login
 
 User = get_user_model()
 PASSWORD = "Str0ng-pass-phrase-77"
@@ -18,7 +19,7 @@ def make(name, role):
 class UserScreenTests(TestCase):
     def setUp(self):
         self.admin = make("boss", ADMIN)
-        self.client.force_login(self.admin)
+        force_otp_login(self.client, self.admin)
 
     def test_admin_creates_a_user_with_a_role(self):
         response = self.client.post(reverse("user-add"), {
@@ -57,10 +58,17 @@ class UserScreenTests(TestCase):
 class ApiPermissionTests(TestCase):
     def test_viewers_read_only_operators_write(self):
         factory = APIRequestFactory()
-        cases = [(VIEWER, True, False), (OPERATOR, True, True), (ADMIN, True, True)]
+        cases = [(VIEWER, True, False), (OPERATOR, True, True), (ADMIN, False, False)]
         for role, can_get, can_post in cases:
             user = make(f"api-{role}", role)
             for method, expected in (("get", can_get), ("post", can_post)):
                 request = getattr(factory, method)("/x/")
                 request.user = user
                 self.assertEqual(RoleAllowed().has_permission(request, None), expected, (role, method))
+
+    def test_otp_verified_admin_can_use_the_api(self):
+        user = make("api-admin", ADMIN)
+        user.is_verified = lambda: True
+        request = APIRequestFactory().get("/x/")
+        request.user = user
+        self.assertTrue(RoleAllowed().has_permission(request, None))

@@ -24,6 +24,9 @@ The node's counter restarted at zero. Power-cycle the hub so it forgets the old 
 ## Someone is locked out
 `python manage.py axes_reset_username <username>` clears the lockout for one user. `python manage.py axes_reset` clears all lockouts.
 
+## Reset an authenticator
+If an Admin loses their authenticator and backup codes, run `python manage.py reset_authenticator <username>` on the hub PC. The user's OTP devices are removed and their next sign-in requires setting up a new authenticator. The reset is recorded in the audit log.
+
 ## Back up and restore
 Backup: `python manage.py backup_data` (copies go to the `backups` folder in the data folder). Restore: stop the services, copy a backup over the live database file, start the services, then check that residents and the audit log are present.
 
