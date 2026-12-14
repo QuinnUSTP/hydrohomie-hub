@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Broadcast - HydroHomie{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">Broadcast SMS</h1>
+<p class="text-body-secondary">Text residents who have SMS turned on. You review the message and the number of people before anything is sent. Residents with no zone are included in every zone.</p>
+
+{% if problem %}
+<div class="alert alert-warning">{{ problem }} Messages cannot be sent until this is fixed.</div>
+{% endif %}
+
+{% if preview %}
+<form method="post" class="card border-primary mb-3">
+  {% csrf_token %}
+  <input type="hidden" name="zone" value="{{ zone_value }}">
+  <input type="hidden" name="message" value="{{ preview.body }}">
+  <div class="card-body">
+    <h2 class="h5">Review before sending</h2>
+    <p class="mb-1"><strong>{{ preview.count }} resident{{ preview.count|pluralize }}</strong> will be texted. Audience: {{ preview.zone_label }}.</p>
+    <div class="border rounded p-3 bg-white my-3">{{ preview.body }}</div>
+    <div class="d-flex gap-2">
+      <button type="submit" name="step" value="send" class="btn btn-danger">Send to {{ preview.count }} resident{{ preview.count|pluralize }}</button>
+      <button type="submit" name="step" value="edit" class="btn btn-outline-secondary">Edit message</button>
+    </div>
+  </div>
+</form>
+{% else %}
+<form method="post" class="card mb-3">
+  {% csrf_token %}
+  <div class="card-body">
+    <label class="form-label" for="zone">Who should get it</label>
+    <select id="zone" name="zone" class="form-select mb-3">
+      <option value="all" {% if zone_value == "all" %}selected{% endif %}>All zones</option>
+      {% for zone in zones %}
+      <option value="{{ zone.pk }}" {% if zone_value == zone.pk|stringformat:"s" %}selected{% endif %}>{{ zone.public_name|default:zone.name }}</option>
+      {% endfor %}
+    </select>
+    <label class="form-label" for="message">Message</label>
+    <textarea id="message" name="message" rows="3" maxlength="{{ limit }}" class="form-control">{{ message }}</textarea>
+    <div class="form-text"><span id="char-count">{{ message|length }}</span> / {{ limit }} characters. Plain text, no web links.</div>
+    <div class="mt-3">
+      <button type="submit" name="step" value="preview" class="btn btn-primary">Review</button>
+    </div>
+  </div>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var box = document.getElementById("message");
+  var count = document.getElementById("char-count");
+  if (box && count) {
+    box.addEventListener("input", function () { count.textContent = box.value.length; });
+  }
+})();
+</script>
+{% endblock %}

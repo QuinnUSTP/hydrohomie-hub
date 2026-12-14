@@ -28,6 +28,7 @@
         {% if is_operator %}
         <div class="side-label">Operations</div>
         <a class="side-link {% if current == 'alert-queue' %}active{% endif %}" href="{% url 'alert-queue' %}">Alerts{% if pending_alerts %} <span class="badge text-bg-warning">{{ pending_alerts }}</span>{% endif %}</a>
+        <a class="side-link {% if current == 'broadcast' %}active{% endif %}" href="{% url 'broadcast' %}">Broadcast</a>
         <a class="side-link {% if current == 'thresholds' %}active{% endif %}" href="{% url 'thresholds' %}">Thresholds</a>
         <a class="side-link {% if current == 'announcements' %}active{% endif %}" href="{% url 'announcements' %}">Announcements</a>
         <a class="side-link {% if current == 'residents' %}active{% endif %}" href="{% url 'residents' %}">Residents</a>
