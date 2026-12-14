@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import re
 import threading
 import urllib.error
@@ -19,6 +20,20 @@ IPROG_URL = "https://www.iprogsms.com/api/v1/sms_messages"
 
 # Seconds to wait for IPROG SMS before giving up on one message.
 SMS_TIMEOUT_SECONDS = 15
+
+# Markers kept in SMSLog.provider_sid while the GSM backup handles a message.
+# The row stays QUEUED until the GSM module reports a result.
+GSM_WAIT = "gsm:wait"   # online SMS failed, waiting for the GSM backup
+GSM_BUSY = "gsm:busy"   # handed to the hub board, waiting for its answer
+GSM_DONE = "gsm"        # sent by the GSM backup
+
+
+def gsm_backup_enabled():
+    """True when failed online messages should be handed to the GSM module on the hub."""
+    value = getattr(settings, "GSM_BACKUP_ENABLED", None)
+    if value is None:
+        value = os.getenv("GSM_BACKUP_ENABLED", "False").strip().lower() == "true"
+    return bool(value)
 
 
 def sms_config_problem():
@@ -73,6 +88,10 @@ def send_sms(phone_number, body, resident=None, alert=None):
     The log row is saved first as QUEUED, then updated to SENT or FAILED.
     SENT means IPROG SMS accepted the message into its queue. It does not
     prove the phone received it.
+
+    If the online service fails and the GSM backup is switched on, the row
+    stays QUEUED with the marker GSM_WAIT. The serial bridge then sends it
+    through the GSM module on the hub board and finishes the row.
     """
     log = SMSLog.objects.create(
         direction=SMSLog.Direction.OUTBOUND,
@@ -105,6 +124,12 @@ def send_sms(phone_number, body, resident=None, alert=None):
     except Exception as exc:  # bad number, network error, API refusal
         # Log the error type only: never the payload, which holds the token.
         logger.error("SMS to %s failed: %s", phone_number, type(exc).__name__)
+        # A number the online service cannot use would fail on GSM too.
+        if gsm_backup_enabled() and not isinstance(exc, ValueError):
+            log.provider_sid = GSM_WAIT
+            log.error_message = f"Online SMS failed ({str(exc)[:200]}). Waiting for the GSM backup."
+            log.save(update_fields=["provider_sid", "error_message"])
+            return log
         log.status = SMSLog.Status.FAILED
         log.error_message = str(exc)[:500]
         log.save(update_fields=["status", "error_message"])
