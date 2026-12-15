@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from .test_auth_helpers import force_otp_login
 
 
 class SystemStatusTests(TestCase):
@@ -19,7 +20,7 @@ class SystemStatusTests(TestCase):
         self.assertEqual(self.client.get(reverse("system-status")).status_code, 403)
 
     def test_staff_sees_status_but_no_secrets(self):
-        self.client.force_login(self.staff)
+        force_otp_login(self.client, self.staff)
         with self.settings(PUBLIC_SITE_TOKEN="public-secret-xyz", IPROG_API_TOKEN="iprog-secret-xyz"):
             response = self.client.get(reverse("system-status"))
         self.assertContains(response, "System status")

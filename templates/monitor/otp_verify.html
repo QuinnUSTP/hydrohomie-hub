@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Verify authenticator - HydroHomie{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+  <div class="col-md-6 col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h1 class="h4 mb-3">Two-step verification</h1>
+        <p>Enter the 6-digit code from your authenticator app or one of your backup codes.</p>
+        {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+        <form method="post">
+          {% csrf_token %}
+          <label for="id_token" class="form-label">Authenticator or backup code</label>
+          <input id="id_token" name="token" class="form-control mb-3"
+                 autocomplete="one-time-code" required autofocus>
+          <button type="submit" class="btn btn-primary w-100">Verify</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

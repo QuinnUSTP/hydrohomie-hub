@@ -4,6 +4,7 @@ from django.urls import reverse
 
 from .models import SensorNode
 from .roles import ADMIN, OPERATOR, VIEWER, set_role
+from .test_auth_helpers import force_otp_login
 
 User = get_user_model()
 
@@ -24,7 +25,11 @@ def user_with(role):
 
 class RoleAccessTests(TestCase):
     def status(self, role, name):
-        self.client.force_login(user_with(role))
+        user = user_with(role)
+        if role == ADMIN:
+            force_otp_login(self.client, user)
+        else:
+            self.client.force_login(user)
         return self.client.get(reverse(name)).status_code
 
     def test_viewer_sees_only_the_dashboard(self):

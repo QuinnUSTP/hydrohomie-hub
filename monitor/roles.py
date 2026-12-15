@@ -68,5 +68,7 @@ class RoleAllowed(BasePermission):
         role = role_of(request.user)
         if role is None:
             return False
+        if role == ADMIN and not getattr(request.user, "is_verified", lambda: False)():
+            return False
         needed = VIEWER if request.method in SAFE_METHODS else OPERATOR
         return LEVEL[role] >= LEVEL[needed]

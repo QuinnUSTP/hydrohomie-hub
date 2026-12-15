@@ -4,6 +4,7 @@ from django.urls import reverse
 
 from .models import AuditLog
 from .roles import ADMIN, OPERATOR, VIEWER, set_role
+from .test_auth_helpers import force_otp_login
 
 User = get_user_model()
 PASSWORD = "Str0ng-pass-phrase-77"
@@ -40,5 +41,5 @@ class AuditTests(TestCase):
     def test_only_admins_can_read_the_log(self):
         self.client.force_login(make("clerk", OPERATOR))
         self.assertEqual(self.client.get(reverse("audit-log")).status_code, 403)
-        self.client.force_login(make("boss", ADMIN))
+        force_otp_login(self.client, make("boss", ADMIN))
         self.assertEqual(self.client.get(reverse("audit-log")).status_code, 200)

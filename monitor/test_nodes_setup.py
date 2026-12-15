@@ -3,6 +3,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from .roles import ADMIN, set_role
 from .models import SensorNode
+from .test_auth_helpers import force_otp_login
 
 User = get_user_model()
 PASSWORD = "a-Strong-pass-2026"
@@ -39,7 +40,7 @@ class NodeScreenTests(TestCase):
     def setUp(self):
         user = User.objects.create_user("op", password=PASSWORD)
         set_role(user, ADMIN)
-        self.client.force_login(user)
+        force_otp_login(self.client, user)
 
     def test_add_edit_and_list(self):
         self.client.post(reverse("node-add"), {
