@@ -28,6 +28,8 @@ const int VEXT_ON_LEVEL = LOW;   // flip to HIGH if the OLED stays dark
 // Wiring: module TX -> GPIO4, module RX -> GPIO6, module GND -> hub GND.
 // GPIO4 and GPIO6 are free on every V4 variant. Do not use GPIO5 or GPIO7 (radio front end)
 // and avoid GPIO33-37 (used by the octal PSRAM on the R8 board).
+// Globe and TM use +639170000130; Smart/TNT/Sun commonly use +639180000101; set to "" to leave the SIM's own number untouched.
+const char* const GSM_SMSC = "+639170000130";
 const int           GSM_RX_PIN = 4;                 // ESP32 receives here  (module TX)
 const int           GSM_TX_PIN = 6;                 // ESP32 sends from here (module RX)
 const unsigned long GSM_BAUD   = 9600;              // SIM800L: 9600 (auto-baud). SIM7600/A7670: usually 115200
@@ -190,7 +192,7 @@ void debugRx(const String& raw, float rssi) {
 // =====================================================================
 enum GsmState : uint8_t { GS_INIT, GS_IDLE, GS_PROMPT, GS_SENDING, GS_CSQ, GS_CREG };
 
-const char* const GSM_INIT[] = { "AT", "ATE0", "AT+CMGF=1", "AT+CSCS=\"IRA\"" };
+const char* const GSM_INIT[] = { "AT", "ATE0", nullptr, "AT+CMGF=1", "AT+CSCS=\"IRA\"", "AT+CSCA?" };
 const int GSM_INIT_COUNT = sizeof(GSM_INIT) / sizeof(GSM_INIT[0]);
 
 GsmState gsmState = GS_INIT;
@@ -219,6 +221,29 @@ bool gsmTimedOut() { return (long)(millis() - gsmDeadline) >= 0; }
 
 int gsmLevel() { return !gsmReady ? 0 : (gsmRegistered ? 2 : 1); }
 
+void gsmStartInit() {
+  if (gsmInitIdx == 2) {
+    String cmd = String("AT+CSCA=\"") + GSM_SMSC + "\"";
+    gsmStart(cmd.c_str(), 3000);
+  } else {
+    gsmStart(GSM_INIT[gsmInitIdx], 3000);
+  }
+}
+
+void gsmNextInit() {
+  gsmInitIdx++;
+  if (gsmInitIdx == 2 && GSM_SMSC[0] == '\0') gsmInitIdx++;
+  if (gsmInitIdx >= GSM_INIT_COUNT) {
+    gsmReady = true;
+    gsmState = GS_IDLE;
+    gsmBuf = "";
+    gsmLastStatus = 0;      // read signal soon
+    Serial.println("# gsm ready");
+  } else {
+    gsmStartInit();
+  }
+}
+
 void smsReply(long id, const char* status, const char* err) {
   if (err) Serial.printf("{\"sms\":\"%s\",\"id\":%ld,\"err\":\"%s\"}\n", status, id, err);
   else Serial.printf("{\"sms\":\"%s\",\"id\":%ld}\n", status, id);
@@ -232,11 +257,49 @@ void smsFinish(const char* status, const char* err) {
   gsmLastStatus = millis();       // do not poll signal straight after a message
 }
 
-// Turns "+CMS ERROR: 331" into "cms_331", or a plain ERROR into "error".
+void gsmLastResponseLine(char* out, size_t n) {
+  if (n == 0) return;
+  out[0] = '\0';
+  String last;
+  int start = 0;
+  while (start < (int)gsmBuf.length()) {
+    int end = gsmBuf.indexOf('\n', start);
+    if (end < 0) end = gsmBuf.length();
+    String line = gsmBuf.substring(start, end);
+    line.trim();
+    if (line.length() && line != "OK" && line != "ERROR") last = line;
+    start = end + 1;
+  }
+  size_t used = 0;
+  for (size_t i = 0; i < last.length() && used + 1 < n; i++) {
+    unsigned char c = (unsigned char)last[i];
+    if (c < 32 || c > 126 || c == '"' || c == '\\' || c == '{' || c == '}') continue;
+    out[used++] = (char)c;
+  }
+  out[used] = '\0';
+}
+
+void gsmPrintSmsc() {
+  char line[41];
+  gsmLastResponseLine(line, sizeof(line));
+  Serial.printf("# gsm smsc %s\n", line[0] ? line : "unavailable");
+}
+
+// Turns modem errors into short, safe error codes for the serial JSON reply.
 void smsErrorText(char* out, size_t n) {
+  if (n == 0) return;
+  if (n > 41) n = 41;
   int at = gsmBuf.indexOf("+CMS ERROR:");
   if (at >= 0) snprintf(out, n, "cms_%d", (int)gsmBuf.substring(at + 11).toInt());
-  else snprintf(out, n, "error");
+  else if ((at = gsmBuf.indexOf("+CME ERROR:")) >= 0)
+    snprintf(out, n, "cme_%d", (int)gsmBuf.substring(at + 11).toInt());
+  else {
+    snprintf(out, n, "error");
+    char line[35];
+    gsmLastResponseLine(line, sizeof(line));
+    size_t used = strlen(out);
+    if (line[0] && used + 1 < n) snprintf(out + used, n - used, ":%s", line);
+  }
 }
 
 void gsmStatusLine() {
@@ -248,7 +311,7 @@ void gsmBegin() {
   Serial1.begin(GSM_BAUD, SERIAL_8N1, GSM_RX_PIN, GSM_TX_PIN);
   gsmInitIdx = 0;
   gsmState = GS_INIT;
-  gsmStart(GSM_INIT[0], 3000);
+  gsmStartInit();
 }
 
 void gsmPoll() {
@@ -256,24 +319,22 @@ void gsmPoll() {
     char c = (char)Serial1.read();
     if (gsmBuf.length() < 240) gsmBuf += c;
   }
-  char err[16];
+  char err[41];
 
   switch (gsmState) {
     case GS_INIT:
       if (gsmBuf.indexOf("OK") >= 0) {
-        gsmInitIdx++;
-        if (gsmInitIdx >= GSM_INIT_COUNT) {
-          gsmReady = true;
-          gsmState = GS_IDLE;
-          gsmBuf = "";
-          gsmLastStatus = 0;      // read signal soon
-          Serial.println("# gsm ready");
-        } else {
-          gsmStart(GSM_INIT[gsmInitIdx], 3000);
-        }
+        if (gsmInitIdx == GSM_INIT_COUNT - 1) gsmPrintSmsc();
+        gsmNextInit();
+      } else if (gsmInitIdx == 2 && gsmBuf.indexOf("ERROR") >= 0) {
+        Serial.println("# gsm smsc rejected");
+        gsmNextInit();
+      } else if (gsmInitIdx == GSM_INIT_COUNT - 1 && gsmBuf.indexOf("ERROR") >= 0) {
+        gsmPrintSmsc();
+        gsmNextInit();
       } else if (gsmTimedOut()) {
         gsmInitIdx = 0;           // module may still be starting: try again from the first command
-        gsmStart(GSM_INIT[0], 3000);
+        gsmStartInit();
       }
       break;
 

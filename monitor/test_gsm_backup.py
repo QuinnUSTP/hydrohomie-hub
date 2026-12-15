@@ -110,11 +110,12 @@ class OutboxTests(TestCase):
             self.assertEqual((log.status, log.provider_sid), (SMSLog.Status.QUEUED, GSM_WAIT))
 
     def test_other_failures_are_final(self):
-        log = make(sid=GSM_BUSY)
-        self.assertEqual(gsm_backup.apply_reply({"sms": "failed", "id": log.pk, "err": "cms_331"}), "done")
-        log.refresh_from_db()
-        self.assertEqual(log.status, SMSLog.Status.FAILED)
-        self.assertIn("cms_331", log.error_message)
+        for err in ("cms_330", "error:+CME ERROR: 30", "cms_331"):
+            log = make(sid=GSM_BUSY)
+            self.assertEqual(gsm_backup.apply_reply({"sms": "failed", "id": log.pk, "err": err}), "done")
+            log.refresh_from_db()
+            self.assertEqual(log.status, SMSLog.Status.FAILED)
+            self.assertIn(err, log.error_message)
 
     def test_unknown_is_final_and_never_resent(self):
         log = make(sid=GSM_BUSY)
