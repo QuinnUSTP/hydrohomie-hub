@@ -30,5 +30,8 @@ If an Admin loses their authenticator and backup codes, run `python manage.py re
 ## Back up and restore
 Backup: `python manage.py backup_data` (copies go to the `backups` folder in the data folder). Restore: stop the services, copy a backup over the live database file, start the services, then check that residents and the audit log are present.
 
+## GSM SMS backup
+The hub sketch configures the SMS service center with `GSM_SMSC` (default Globe/TM: `+639170000130`; Smart/TNT/Sun commonly use `+639180000101`). Set it to `""` to leave the SIM's own SMSC number untouched. SIM800L is 2G only and needs a supply of about 4 V that can deliver 2 A peaks. Connect the module GND to hub GND, module TX to GPIO4, and module RX to GPIO6.
+
 ## Public site is not updating
 Open Public site. It shows whether publishing is configured, the last success and the last error. Use Send now to retry. Check `PUBLIC_SITE_URL` and `PUBLIC_SITE_TOKEN` in Settings.
