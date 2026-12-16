@@ -2,6 +2,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from . import alert_pages, broadcast_pages, pages, place_pages, rescue_pages
+from .theme import ThemeSetView
 
 urlpatterns = [
     path("", RedirectView.as_view(url="/dashboard/")),
@@ -44,5 +45,6 @@ urlpatterns = [
     path("dashboard/users/", pages.UserListView.as_view(), name="users"),
     path("dashboard/users/add/", pages.UserCreateView.as_view(), name="user-add"),
     path("dashboard/users/<int:pk>/edit/", pages.UserEditView.as_view(), name="user-edit"),
+    path("preferences/theme/", ThemeSetView.as_view(), name="theme-set"),
     path("dashboard/audit/", pages.AuditLogView.as_view(), name="audit-log"),
 ]

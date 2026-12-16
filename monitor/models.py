@@ -314,3 +314,23 @@ class EvacuationCenter(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class UserPreference(models.Model):
+    """Per-user display choices, kept on the hub because the desktop
+    window runs in private mode and forgets browser storage on close."""
+
+    THEME_AUTO, THEME_LIGHT, THEME_DARK = "auto", "light", "dark"
+    THEME_CHOICES = [
+        (THEME_AUTO, "Auto (follow Windows)"),
+        (THEME_LIGHT, "Light"),
+        (THEME_DARK, "Dark"),
+    ]
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name="ui_preference")
+    theme = models.CharField(max_length=5, choices=THEME_CHOICES, default=THEME_AUTO)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user} theme={self.theme}"

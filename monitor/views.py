@@ -18,6 +18,25 @@ OFFLINE_AFTER = timedelta(seconds=120)
 RECENT_READINGS = 10
 
 
+def level_scale(node, latest, threshold):
+    """Water level for the dashboard fill.
+
+    0% is the river bed and 100% is the sensor, using the node's sensor height.
+    Returns (level_cm, level_pct, alert_pct); each is None when it cannot be known.
+    """
+    height = node.sensor_height_cm
+    if not height or height <= 0:
+        return None, None, None
+    alert_pct = None
+    if threshold is not None and threshold.alert_distance_cm is not None:
+        alert_pct = round(min(100.0, max(0.0, (height - threshold.alert_distance_cm) / height * 100)), 1)
+    if latest is None or latest.distance_cm is None:
+        return None, None, alert_pct
+    level_cm = round(max(0.0, height - latest.distance_cm), 1)
+    level_pct = round(min(100.0, level_cm / height * 100), 1)
+    return level_cm, level_pct, alert_pct
+
+
 class NodeListView(generics.ListAPIView):
     permission_classes = [RoleAllowed]
     queryset = SensorNode.objects.all()
@@ -86,6 +105,8 @@ class StatusView(APIView):
             )
             float_high = latest is not None and latest.float_triggered
 
+            level_cm, level_pct, alert_pct = level_scale(node, latest, threshold)
+
             if alert is not None:
                 state = "alert"
             elif not online:
@@ -106,6 +127,10 @@ class StatusView(APIView):
                     "distance_cm": latest.distance_cm if latest else None,
                     "float_triggered": latest.float_triggered if latest else None,
                     "alert_distance_cm": threshold.alert_distance_cm if threshold else None,
+                    "sensor_height_cm": node.sensor_height_cm,
+                    "level_cm": level_cm,
+                    "level_pct": level_pct,
+                    "alert_pct": alert_pct,
                     "alert_since": alert.created_at if alert else None,
                     "recent": [
                         {
