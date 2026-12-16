@@ -59,7 +59,10 @@
     var box = origin.getBoundingClientRect();
     root.style.setProperty("--hh-ripple-x", Math.round(box.left + box.width / 2) + "px");
     root.style.setProperty("--hh-ripple-y", Math.round(box.top + box.height / 2) + "px");
-    document.startViewTransition(function () { apply(choice); });
+    root.classList.add("hh-rippling");
+    var done = function () { root.classList.remove("hh-rippling"); };
+    var transition = document.startViewTransition(function () { apply(choice); });
+    transition.finished.then(done, done);
   }
 
   function save(form, choice) {

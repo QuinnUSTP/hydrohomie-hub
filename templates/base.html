@@ -26,26 +26,26 @@
     </div>
     <div class="collapse d-md-flex flex-column flex-grow-1" id="mainNav">
       <nav class="side-nav">
-        <a class="side-link {% if current == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Monitoring</a>
+        <a class="side-link {% if current == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><span class="side-glow" aria-hidden="true"></span>Monitoring</a>
         {% if is_operator %}
         <div class="side-label">Operations</div>
-        <a class="side-link {% if current == 'rescue' %}active{% endif %}" href="{% url 'rescue' %}">Rescue{% if new_help %} <span class="badge text-bg-danger">{{ new_help }}</span>{% endif %}</a>
-        <a class="side-link {% if current == 'alert-queue' %}active{% endif %}" href="{% url 'alert-queue' %}">Alerts{% if pending_alerts %} <span class="badge text-bg-warning">{{ pending_alerts }}</span>{% endif %}</a>
-        <a class="side-link {% if current == 'broadcast' %}active{% endif %}" href="{% url 'broadcast' %}">Broadcast</a>
-        <a class="side-link {% if current == 'thresholds' %}active{% endif %}" href="{% url 'thresholds' %}">Thresholds</a>
-        <a class="side-link {% if current == 'announcements' %}active{% endif %}" href="{% url 'announcements' %}">Announcements</a>
-        <a class="side-link {% if current == 'residents' %}active{% endif %}" href="{% url 'residents' %}">Residents</a>
-        <a class="side-link {% if current == 'sms-log' %}active{% endif %}" href="{% url 'sms-log' %}">SMS Log</a>
-        <a class="side-link {% if current == 'public-site' %}active{% endif %}" href="{% url 'public-site' %}">Public site</a>
-        <a class="side-link {% if current == 'centers' or current == 'center-add' or current == 'center-edit' or current == 'center-delete' %}active{% endif %}" href="{% url 'centers' %}">Evacuation centers</a>
-        <a class="side-link {% if current == 'nodes' or current == 'node-add' or current == 'node-edit' %}active{% endif %}" href="{% url 'nodes' %}">Nodes</a>
+        <a class="side-link {% if current == 'rescue' %}active{% endif %}" href="{% url 'rescue' %}"><span class="side-glow" aria-hidden="true"></span>Rescue{% if new_help %} <span class="badge text-bg-danger">{{ new_help }}</span>{% endif %}</a>
+        <a class="side-link {% if current == 'alert-queue' %}active{% endif %}" href="{% url 'alert-queue' %}"><span class="side-glow" aria-hidden="true"></span>Alerts{% if pending_alerts %} <span class="badge text-bg-warning">{{ pending_alerts }}</span>{% endif %}</a>
+        <a class="side-link {% if current == 'broadcast' %}active{% endif %}" href="{% url 'broadcast' %}"><span class="side-glow" aria-hidden="true"></span>Broadcast</a>
+        <a class="side-link {% if current == 'thresholds' %}active{% endif %}" href="{% url 'thresholds' %}"><span class="side-glow" aria-hidden="true"></span>Thresholds</a>
+        <a class="side-link {% if current == 'announcements' %}active{% endif %}" href="{% url 'announcements' %}"><span class="side-glow" aria-hidden="true"></span>Announcements</a>
+        <a class="side-link {% if current == 'residents' %}active{% endif %}" href="{% url 'residents' %}"><span class="side-glow" aria-hidden="true"></span>Residents</a>
+        <a class="side-link {% if current == 'sms-log' %}active{% endif %}" href="{% url 'sms-log' %}"><span class="side-glow" aria-hidden="true"></span>SMS Log</a>
+        <a class="side-link {% if current == 'public-site' %}active{% endif %}" href="{% url 'public-site' %}"><span class="side-glow" aria-hidden="true"></span>Public site</a>
+        <a class="side-link {% if current == 'centers' or current == 'center-add' or current == 'center-edit' or current == 'center-delete' %}active{% endif %}" href="{% url 'centers' %}"><span class="side-glow" aria-hidden="true"></span>Evacuation centers</a>
+        <a class="side-link {% if current == 'nodes' or current == 'node-add' or current == 'node-edit' %}active{% endif %}" href="{% url 'nodes' %}"><span class="side-glow" aria-hidden="true"></span>Nodes</a>
         {% endif %}
         {% if is_admin %}
         <div class="side-label">Administration</div>
-        <a class="side-link {% if current == 'system-status' %}active{% endif %}" href="{% url 'system-status' %}">System</a>
-        <a class="side-link {% if current == 'control-settings' %}active{% endif %}" href="{% url 'control-settings' %}">Settings</a>
-        <a class="side-link {% if current == 'users' %}active{% endif %}" href="{% url 'users' %}">Users</a>
-        <a class="side-link {% if current == 'audit-log' %}active{% endif %}" href="{% url 'audit-log' %}">Audit</a>
+        <a class="side-link {% if current == 'system-status' %}active{% endif %}" href="{% url 'system-status' %}"><span class="side-glow" aria-hidden="true"></span>System</a>
+        <a class="side-link {% if current == 'control-settings' %}active{% endif %}" href="{% url 'control-settings' %}"><span class="side-glow" aria-hidden="true"></span>Settings</a>
+        <a class="side-link {% if current == 'users' %}active{% endif %}" href="{% url 'users' %}"><span class="side-glow" aria-hidden="true"></span>Users</a>
+        <a class="side-link {% if current == 'audit-log' %}active{% endif %}" href="{% url 'audit-log' %}"><span class="side-glow" aria-hidden="true"></span>Audit</a>
         {% endif %}
       </nav>
       <div class="side-theme">{% include "monitor/_theme_switch.html" %}</div>
@@ -54,6 +54,10 @@
         <span class="side-username">{{ user.username }}</span>
         <button type="submit" class="btn btn-sm btn-outline-light">Log out</button>
       </form>
+      <div class="side-waves" aria-hidden="true">
+        <svg class="wave wave-back" viewBox="0 0 960 60" preserveAspectRatio="none"><path d="M0 30 C120 12 360 48 480 30 C600 12 840 48 960 30 V60 H0 Z"/></svg>
+        <svg class="wave wave-front" viewBox="0 0 960 60" preserveAspectRatio="none"><path d="M0 36 C60 26 180 46 240 36 C300 26 420 46 480 36 C540 26 660 46 720 36 C780 26 900 46 960 36 V60 H0 Z"/></svg>
+      </div>
     </div>
   </aside>
 {% endwith %}

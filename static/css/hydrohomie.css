@@ -137,12 +137,28 @@ h1.h4, h1 { font-size: 1.5rem; margin-bottom: 1rem; }
   color: #c3d3e2; text-decoration: none; font-weight: 500;
   border-left: 3px solid transparent;
 }
+.side-link { position: relative; isolation: isolate; }
 .side-link:hover { background: rgba(255,255,255,.07); color: #fff; }
-.side-link.active {
-  background: linear-gradient(90deg, rgba(44,196,239,.22), rgba(44,196,239,.06));
-  color: #fff; border-left-color: var(--hh-water);
-  box-shadow: inset 0 0 0 1px rgba(44,196,239,.14);
+.side-link.active { color: #fff; }
+.side-link.active:hover { background: transparent; }
+/* The highlight is its own element so it can glide between links on page change */
+.side-glow {
+  position: absolute; inset: 0; z-index: -1; border-radius: .5rem; display: none;
+  margin-left: -3px; border-left: 3px solid var(--hh-water);
+  background: linear-gradient(90deg, rgba(44,196,239,.24), rgba(44,196,239,.05));
+  box-shadow: inset 0 0 0 1px rgba(44,196,239,.16), 0 0 18px rgba(44,196,239,.10);
 }
+.side-link.active .side-glow { display: block; view-transition-name: hh-nav-glow; }
+
+/* Flowing water along the bottom of the sidebar */
+.side-waves {
+  position: relative; height: 54px; overflow: hidden; pointer-events: none;
+  margin: .75rem -.9rem -1.25rem; flex: none;
+}
+.side-waves .wave { position: absolute; bottom: 0; left: 0; width: 200%; height: 100%; }
+.side-waves .wave-back  { fill: rgba(44,196,239,.14); animation: hh-flow 14s linear infinite; }
+.side-waves .wave-front { fill: rgba(44,196,239,.24); animation: hh-flow 9s linear infinite reverse; height: 80%; }
+@keyframes hh-flow { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .side-theme { margin-top: auto; padding: 1rem .25rem .75rem; }
 .side-user {
   padding: .9rem .5rem 0; border-top: 1px solid rgba(255,255,255,.12);
@@ -188,6 +204,7 @@ h1.h4, h1 { font-size: 1.5rem; margin-bottom: 1rem; }
   .navbar-toggler-icon { filter: invert(1); }
   .app-content { padding: 1.25rem 1rem 2rem; }
   .side-theme { margin-top: 1rem; }
+  .side-waves { margin: .5rem -1rem -.75rem; height: 36px; }
   .theme-switch-floating { position: static; margin: 1rem auto 0; }
 }
 
@@ -315,13 +332,33 @@ h1.h4, h1 { font-size: 1.5rem; margin-bottom: 1rem; }
   transition: background-color .35s ease, color .35s ease, border-color .35s ease;
 }
 
+/* ---------- Page changes (cross-document view transitions, WebView2 / Chromium) ----------
+   The sidebar stays put, the highlight glides to the new link and the page content
+   flows in. Browsers without support simply load the page normally. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .sidebar { view-transition-name: hh-sidebar; }
+  .app-content { view-transition-name: hh-content; }
+  ::view-transition-group(hh-sidebar) { animation: none; }
+  ::view-transition-old(hh-sidebar), ::view-transition-new(hh-sidebar) { animation: none; }
+  ::view-transition-group(hh-nav-glow) { animation-duration: .38s; animation-timing-function: var(--hh-ease); }
+  ::view-transition-old(hh-content) { animation: hh-ebb .18s ease-in both; }
+  ::view-transition-new(hh-content) { animation: hh-flow-in .34s var(--hh-ease) both; }
+  /* Content no longer needs its own load animation when transitions run */
+  @supports (view-transition-name: none) { .app-content { animation: none; } }
+}
+@keyframes hh-ebb     { to   { opacity: 0; transform: translateY(-6px); filter: blur(2px); } }
+@keyframes hh-flow-in { from { opacity: 0; transform: translateY(10px); filter: blur(3px); } }
+
 /* Theme switch spreads like a ripple from the button you pressed */
 @keyframes hh-ripple {
   from { clip-path: circle(0 at var(--hh-ripple-x, 50%) var(--hh-ripple-y, 50%)); }
   to   { clip-path: circle(150vmax at var(--hh-ripple-x, 50%) var(--hh-ripple-y, 50%)); }
 }
-::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(root) { animation: hh-ripple .65s var(--hh-ease); }
+/* During the ripple, the whole page is one layer so the ripple covers everything */
+html.hh-rippling .sidebar, html.hh-rippling .app-content, html.hh-rippling .side-glow { view-transition-name: none !important; }
+html.hh-rippling::view-transition-old(root), html.hh-rippling::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.hh-rippling::view-transition-new(root) { animation: hh-ripple .65s var(--hh-ease); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
