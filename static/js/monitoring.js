@@ -11,6 +11,10 @@
   var apiUrl = container.dataset.apiUrl;
   var loginUrl = container.dataset.loginUrl;
   var firstRender = true;
+  // Last level shown per node, so a poll only animates when the level changes
+  var lastLevel = {};
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var SURFACE = "M0 6 C60 1 180 11 240 6 C300 1 420 11 480 6 C540 1 660 11 720 6 C780 1 900 11 960 6 V12 H0 Z";
 
   var STATE = {
     alert: { label: "ALERT", card: "border-danger border-2", badge: "text-bg-danger" },
@@ -75,11 +79,59 @@
     return details;
   }
 
+  function formatLevel(node) {
+    if (node.sensor_height_cm === null || node.sensor_height_cm === undefined) {
+      return "sensor height not set";
+    }
+    if (node.level_cm === null || node.level_cm === undefined) { return "-"; }
+    return node.level_cm.toFixed(1) + " cm (" + Math.round(node.level_pct) + "%)";
+  }
+
+  // Water that fills the card to the real level: 0% river bed, 100% sensor.
+  // Decorative only (aria-hidden); the numbers stay in the text rows.
+  function buildLevel(node) {
+    var hasLevel = node.level_pct !== null && node.level_pct !== undefined;
+    var hasAlert = node.alert_pct !== null && node.alert_pct !== undefined;
+    if (!hasLevel && !hasAlert) { return null; }
+
+    var level = el("div", "level lvl-" + (node.state || "normal"));
+    level.setAttribute("aria-hidden", "true");
+
+    if (hasLevel) {
+      var to = node.level_pct;
+      var from = lastLevel.hasOwnProperty(node.node_id) ? lastLevel[node.node_id] : 0;
+      var water = el("div", "level-water" + (from !== to ? " rising" : ""));
+      water.style.setProperty("--lvl", to + "%");
+      water.style.setProperty("--from", from + "%");
+      var svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("class", "level-surface");
+      svg.setAttribute("viewBox", "0 0 960 12");
+      svg.setAttribute("preserveAspectRatio", "none");
+      var path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", SURFACE);
+      svg.appendChild(path);
+      water.appendChild(svg);
+      level.appendChild(water);
+      lastLevel[node.node_id] = to;
+    } else {
+      delete lastLevel[node.node_id];
+    }
+
+    if (hasAlert) {
+      var line = el("div", "level-line");
+      line.style.bottom = node.alert_pct + "%";
+      level.appendChild(line);
+    }
+    return level;
+  }
+
   function buildCard(node) {
     var style = STATE[node.state] || STATE.normal;
     var col = el("div", "col-12 col-md-6 col-xl-4");
-    var card = el("div", "card shadow-sm h-100 " + style.card);
+    var card = el("div", "card shadow-sm h-100 node-card " + style.card);
     var body = el("div", "card-body");
+    var level = buildLevel(node);
+    if (level) { card.appendChild(level); }
 
     var header = el("div", "d-flex justify-content-between align-items-start mb-2 gap-2");
     var titles = el("div");
@@ -89,6 +141,7 @@
     header.appendChild(el("span", "badge " + style.badge, style.label));
     body.appendChild(header);
 
+    body.appendChild(row("Water level", formatLevel(node)));
     body.appendChild(row("Water distance", formatDistance(node.distance_cm)));
     body.appendChild(row(
       "Alert level",

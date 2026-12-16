@@ -290,6 +290,40 @@ h1.h4, h1 { font-size: 1.5rem; margin-bottom: 1rem; }
 [data-bs-theme="dark"] #nodes .card.border-danger { box-shadow: 0 0 0 1px rgba(255,93,108,.5), 0 0 26px rgba(255,93,108,.28); }
 [data-bs-theme="dark"] #nodes .card.border-warning { box-shadow: 0 0 0 1px rgba(255,165,61,.45), 0 0 22px rgba(255,165,61,.18); }
 
+/* ---------- Water level fill on node cards ----------
+   0% is the river bed, 100% is the sensor. The fill sits behind the text and is
+   decorative (aria-hidden); badges, borders and the alert banner stay on top. */
+.node-card { position: relative; overflow: hidden; isolation: isolate; }
+.node-card > .card-body { position: relative; z-index: 1; }
+.level { position: absolute; inset: 0; z-index: 0; pointer-events: none; --lvl-c: var(--hh-water); }
+.lvl-check   { --lvl-c: var(--hh-watch); }
+.lvl-alert   { --lvl-c: var(--hh-critical); }
+.lvl-offline { --lvl-c: var(--hh-muted); }
+.level-water {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 100%;
+  transform: translateY(calc(100% - var(--lvl, 0%)));
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--lvl-c) 22%, transparent),
+    color-mix(in srgb, var(--lvl-c) 10%, transparent));
+}
+[data-bs-theme="dark"] .level-water {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--lvl-c) 26%, transparent),
+    color-mix(in srgb, var(--lvl-c) 8%, transparent));
+}
+.level-water.rising { animation: hh-fill 1s var(--hh-ease) both; }
+@keyframes hh-fill { from { transform: translateY(calc(100% - var(--from, 0%))); } }
+.level-surface {
+  position: absolute; left: 0; top: -11px; width: 200%; height: 12px;
+  fill: color-mix(in srgb, var(--lvl-c) 22%, transparent);
+  animation: hh-flow 7s linear infinite;
+}
+[data-bs-theme="dark"] .level-surface { fill: color-mix(in srgb, var(--lvl-c) 26%, transparent); }
+.level-line {
+  position: absolute; left: 0; right: 0; height: 0;
+  border-top: 1px dashed color-mix(in srgb, var(--hh-critical) 45%, transparent);
+}
+
 /* ---------- Motion ---------- */
 @keyframes hh-rise {
   from { opacity: 0; transform: translateY(8px); }
