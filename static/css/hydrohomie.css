@@ -324,6 +324,24 @@ h1.h4, h1 { font-size: 1.5rem; margin-bottom: 1rem; }
   border-top: 1px dashed color-mix(in srgb, var(--hh-critical) 45%, transparent);
 }
 
+/* ---------- Rescue requests ----------
+   NEW requests keep a steady red highlight until someone acknowledges them.
+   A request that arrives while the page is open also rings twice like a ripple.
+   With reduced motion the ring is off and only the steady highlight shows. */
+.sos-card { position: relative; }
+.sos-new {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hh-critical) 12%, var(--hh-surface)), var(--hh-surface) 70%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hh-critical) 18%, transparent), var(--hh-shadow) !important;
+}
+.sos-arrived::after {
+  content: ""; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none;
+  animation: hh-sos-ring .9s ease-out 2;
+}
+@keyframes hh-sos-ring {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--hh-critical) 55%, transparent); }
+  to   { box-shadow: 0 0 0 22px color-mix(in srgb, var(--hh-critical) 0%, transparent); }
+}
+
 /* ---------- Motion ---------- */
 @keyframes hh-rise {
   from { opacity: 0; transform: translateY(8px); }

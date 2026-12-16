@@ -1,5 +1,5 @@
 {% for r in active %}
-<div class="card shadow-sm mb-3{% if r.status == 'NEW' %} border-danger border-2{% endif %}">
+<div class="card shadow-sm mb-3 sos-card{% if r.status == 'NEW' %} border-danger border-2 sos-new{% endif %}" data-request="{{ r.pk }}">
   <div class="card-body">
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
       <div>

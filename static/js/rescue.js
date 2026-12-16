@@ -9,6 +9,23 @@
   var kind = root.getAttribute('data-alarm') || '';
   var ctx = null;
   var timer = null;
+  // Requests already on screen; only requests that arrive later ripple
+  var seen = {};
+  function cards() { return list.querySelectorAll('[data-request]'); }
+  function markSeen() {
+    cards().forEach(function (c) { seen[c.getAttribute('data-request')] = true; });
+  }
+  function rippleNew() {
+    cards().forEach(function (c) {
+      var id = c.getAttribute('data-request');
+      if (!seen[id] && c.classList.contains('sos-new')) {
+        c.classList.add('sos-arrived');
+        // Two rings of 0.9 s; the timer also clears it when motion is reduced
+        setTimeout(function () { c.classList.remove('sos-arrived'); }, 2000);
+      }
+      seen[id] = true;
+    });
+  }
   var PATTERNS = {
     TRAPPED: [[900, 0.15], [600, 0.15], [900, 0.15], [600, 0.15]],
     MEDICAL: [[800, 0.2], [0, 0.1], [800, 0.2]],
@@ -55,7 +72,7 @@
       .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
       .then(function (d) {
         lost.classList.add('d-none');
-        if (d.signature !== sig) { sig = d.signature; list.innerHTML = d.html; }
+        if (d.signature !== sig) { sig = d.signature; list.innerHTML = d.html; rippleNew(); }
         if ((d.alarm_kind || '') !== kind) { kind = d.alarm_kind || ''; refreshAlarm(); }
       })
       .catch(function () { lost.classList.remove('d-none'); });
@@ -68,6 +85,7 @@
       headers: { 'X-Requested-With': 'fetch' }
     }).then(poll, poll);
   });
+  markSeen();
   refreshAlarm();
   setInterval(poll, 3000);
 })();
