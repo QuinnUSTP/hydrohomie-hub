@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Broadcast - HydroHomie{% endblock %}
 {% block content %}
 <h1 class="h4 mb-1">Broadcast SMS</h1>
@@ -45,13 +46,5 @@
 {% endif %}
 {% endblock %}
 {% block scripts %}
-<script>
-(function () {
-  var box = document.getElementById("message");
-  var count = document.getElementById("char-count");
-  if (box && count) {
-    box.addEventListener("input", function () { count.textContent = box.value.length; });
-  }
-})();
-</script>
+<script src="{% static 'js/broadcast.js' %}"></script>
 {% endblock %}
