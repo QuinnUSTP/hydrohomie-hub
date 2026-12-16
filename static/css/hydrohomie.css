@@ -324,6 +324,48 @@ h1.h4, h1 { font-size: 1.5rem; margin-bottom: 1rem; }
   border-top: 1px dashed color-mix(in srgb, var(--hh-critical) 45%, transparent);
 }
 
+/* ---------- Risk gauge on Monitoring ----------
+   Shows the zone that needs attention first and its water level.
+   --g is the level in percent (0 to 100), --a the alert level. */
+.risk-gauge { --g-c: var(--hh-water); }
+.risk-gauge.gstate-check   { --g-c: var(--hh-watch); }
+.risk-gauge.gstate-alert   { --g-c: var(--hh-critical); }
+.risk-gauge.gstate-offline { --g-c: var(--hh-muted); }
+.gauge { width: 200px; height: 116px; flex: none; overflow: visible; }
+.gauge-track, .gauge-value { fill: none; stroke-width: 14; stroke-linecap: round; }
+.gauge-track { stroke: color-mix(in srgb, var(--hh-muted) 22%, transparent); }
+.gauge-value {
+  stroke: var(--g-c); stroke-dasharray: 100 100;
+  stroke-dashoffset: calc(100 - var(--g, 0));
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--g-c) 45%, transparent));
+  transition: stroke-dashoffset 1s var(--hh-ease), stroke .35s ease;
+}
+.gauge .gauge-needle, .gauge .gauge-alert { transform-box: view-box; transform-origin: 100px 100px; }
+.gauge-needle {
+  transform: rotate(calc(-90deg + var(--g, 0) * 1.8deg));
+  transition: transform 1s var(--hh-ease);
+}
+.gauge-needle line { stroke: var(--hh-text); stroke-width: 3.5; stroke-linecap: round; }
+.gauge-needle circle { fill: var(--hh-surface); stroke: var(--hh-text); stroke-width: 3; }
+.gauge .gauge-alert {
+  stroke: var(--hh-text); stroke-width: 2.5; stroke-dasharray: 3 2; opacity: .85;
+  transform: rotate(calc(-90deg + var(--a, 0) * 1.8deg));
+}
+.gauge-num { fill: var(--hh-text); font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gauge-end { fill: var(--hh-muted); font-size: 10px; }
+.gauge-info { min-width: 0; flex: 1 1 220px; }
+.gauge-kicker { letter-spacing: .06em; font-size: .7rem; }
+.gauge-count {
+  display: inline-block; margin-right: .4rem; margin-bottom: .25rem; padding: .15rem .55rem;
+  border-radius: 999px; font-weight: 600; font-size: .8rem;
+  background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--hh-text);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+}
+.gauge-count-alert { --c: var(--hh-critical); }
+.gauge-count-check { --c: var(--hh-watch); }
+.gauge-count-normal { --c: var(--hh-normal); }
+.gauge-count-offline { --c: var(--hh-muted); }
+
 /* ---------- Rescue requests ----------
    NEW requests keep a steady red highlight until someone acknowledges them.
    A request that arrives while the page is open also rings twice like a ripple.
