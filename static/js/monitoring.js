@@ -14,6 +14,10 @@
   // Last level shown per node, so a poll only animates when the level changes
   var lastLevel = {};
   var SVG_NS = "http://www.w3.org/2000/svg";
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var RANK = { alert: 3, check: 2, normal: 1, offline: 0 };
+  var gauge = document.getElementById("risk-gauge");
+  var gaugeShown = null;  // level last drawn on the gauge
   var SURFACE = "M0 6 C60 1 180 11 240 6 C300 1 420 11 480 6 C540 1 660 11 720 6 C780 1 900 11 960 6 V12 H0 Z";
 
   var STATE = {
@@ -79,6 +83,100 @@
     return details;
   }
 
+  // Numbers count from the last shown value to the new one. With reduced
+  // motion, or when nothing changed, the final text is set right away.
+  function countUp(target, from, to, format) {
+    if (reduceMotion.matches || from === to || from === null || from === undefined) {
+      target.textContent = format(to);
+      return;
+    }
+    var start = null;
+    var DURATION = 900;
+    function frame(now) {
+      if (start === null) { start = now; }
+      var t = Math.min(1, (now - start) / DURATION);
+      var eased = 1 - Math.pow(1 - t, 3);
+      target.textContent = format(from + (to - from) * eased);
+      if (t < 1 && target.isConnected) { window.requestAnimationFrame(frame); }
+      else { target.textContent = format(to); }
+    }
+    target.textContent = format(from);
+    window.requestAnimationFrame(frame);
+  }
+
+  function levelText(node, pct) {
+    return (node.sensor_height_cm * pct / 100).toFixed(1) + " cm (" + Math.round(pct) + "%)";
+  }
+
+  // Pick the zone that needs attention first: alert, then check, then normal,
+  // then offline; within the same state, the higher water level wins.
+  function riskiest(nodes) {
+    var best = null;
+    nodes.forEach(function (n) {
+      if (!best) { best = n; return; }
+      var a = RANK[n.state] || 0;
+      var b = RANK[best.state] || 0;
+      var la = n.level_pct === null || n.level_pct === undefined ? -1 : n.level_pct;
+      var lb = best.level_pct === null || best.level_pct === undefined ? -1 : best.level_pct;
+      if (a > b || (a === b && la > lb)) { best = n; }
+    });
+    return best;
+  }
+
+  function updateGauge(nodes) {
+    if (!gauge) { return; }
+    var top = riskiest(nodes);
+    gauge.classList.toggle("d-none", !top);
+    if (!top) { return; }
+    var style = STATE[top.state] || STATE.normal;
+    var hasLevel = top.level_pct !== null && top.level_pct !== undefined;
+    var pct = hasLevel ? top.level_pct : 0;
+
+    gauge.className = "card shadow-sm mb-3 risk-gauge gstate-" + top.state;
+    if (gauge.dataset.drawn !== "1" && !reduceMotion.matches) {
+      // First draw: start at 0 so the needle sweeps up to the level
+      gauge.style.setProperty("--g", 0);
+      void gauge.offsetWidth;
+      window.requestAnimationFrame(function () { gauge.style.setProperty("--g", pct); });
+    } else {
+      gauge.style.setProperty("--g", pct);
+    }
+    gauge.dataset.drawn = "1";
+    var alertLine = gauge.querySelector(".gauge-alert");
+    var hasAlert = top.alert_pct !== null && top.alert_pct !== undefined;
+    alertLine.style.display = hasAlert ? "" : "none";
+    if (hasAlert) { alertLine.style.setProperty("--a", top.alert_pct); }
+
+    var num = gauge.querySelector(".gauge-num");
+    if (hasLevel) {
+      countUp(num, gaugeShown === null ? 0 : gaugeShown, pct, function (v) { return Math.round(v) + "%"; });
+      gaugeShown = pct;
+    } else {
+      num.textContent = "-";
+      gaugeShown = null;
+    }
+
+    document.getElementById("gauge-zone").textContent = top.node_id + " " + top.name;
+    var badge = document.getElementById("gauge-badge");
+    badge.className = "badge " + style.badge;
+    badge.textContent = style.label;
+    document.getElementById("gauge-detail").textContent = hasLevel
+      ? top.level_cm.toFixed(1) + " cm of " + top.sensor_height_cm + " cm sensor height"
+      : (top.sensor_height_cm ? "No level reading yet" : "Sensor height not set, so the level is unknown");
+
+    var counts = { alert: 0, check: 0, normal: 0, offline: 0 };
+    nodes.forEach(function (n) { counts[n.state] = (counts[n.state] || 0) + 1; });
+    var countsEl = document.getElementById("gauge-counts");
+    countsEl.replaceChildren();
+    ["alert", "check", "normal", "offline"].forEach(function (k) {
+      if (!counts[k]) { return; }
+      countsEl.appendChild(el("span", "gauge-count gauge-count-" + k, counts[k] + " " + STATE[k].label.toLowerCase()));
+    });
+
+    document.getElementById("gauge-label").textContent = "Highest risk: " + top.node_id + " " + top.name +
+      ", " + style.label + (hasLevel ? ", water level " + Math.round(pct) + "%" : ", level unknown");
+  }
+
   function formatLevel(node) {
     if (node.sensor_height_cm === null || node.sensor_height_cm === undefined) {
       return "sensor height not set";
@@ -126,6 +224,7 @@
   }
 
   function buildCard(node) {
+    var previous = lastLevel.hasOwnProperty(node.node_id) ? lastLevel[node.node_id] : 0;
     var style = STATE[node.state] || STATE.normal;
     var col = el("div", "col-12 col-md-6 col-xl-4");
     var card = el("div", "card shadow-sm h-100 node-card " + style.card);
@@ -141,7 +240,13 @@
     header.appendChild(el("span", "badge " + style.badge, style.label));
     body.appendChild(header);
 
-    body.appendChild(row("Water level", formatLevel(node)));
+    var levelRow = row("Water level", formatLevel(node));
+    body.appendChild(levelRow);
+    if (node.level_pct !== null && node.level_pct !== undefined && previous !== node.level_pct) {
+      countUp(levelRow.lastChild, previous, node.level_pct, function (v) {
+        return v === node.level_pct ? formatLevel(node) : levelText(node, v);
+      });
+    }
     body.appendChild(row("Water distance", formatDistance(node.distance_cm)));
     body.appendChild(row(
       "Alert level",
@@ -185,6 +290,7 @@
     }
 
     emptyMessage.classList.toggle("d-none", data.nodes.length > 0);
+    updateGauge(data.nodes);
 
     data.nodes.forEach(function (node) {
       var col = buildCard(node);
