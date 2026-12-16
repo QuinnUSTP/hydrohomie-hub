@@ -24,6 +24,7 @@ from .auth_middleware import PENDING_USER_SESSION_KEY
 from .roles import ADMIN, role_of
 
 NEXT_URL_SESSION_KEY = "otp_next_url"
+LOGIN_BACKEND = "django.contrib.auth.backends.ModelBackend"
 
 
 def backup_code_verifier(code):
@@ -63,7 +64,7 @@ class OTPFlowView(View):
     def complete_login(self, request, user, device):
         next_url = request.session.pop(NEXT_URL_SESSION_KEY, settings.LOGIN_REDIRECT_URL)
         if not request.user.is_authenticated or request.user.pk != user.pk:
-            login(request, user)
+            login(request, user, backend=LOGIN_BACKEND)
         otp_login(request, device)
         request.session.pop(PENDING_USER_SESSION_KEY, None)
         return next_url
