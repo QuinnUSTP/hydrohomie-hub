@@ -17,6 +17,7 @@ from .models import Alert, AlertThreshold, Resident, SMSLog
 logger = logging.getLogger(__name__)
 
 IPROG_URL = "https://www.iprogsms.com/api/v1/sms_messages"
+USER_AGENT = "Mozilla/5.0 (compatible; HydroHomie-Hub/1.0)"
 
 # Seconds to wait for IPROG SMS before giving up on one message.
 SMS_TIMEOUT_SECONDS = 15
@@ -64,7 +65,10 @@ def _post(payload):
     request = urllib.request.Request(
         IPROG_URL,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        # IPROG sits behind Cloudflare, which refuses Python's default "Python-urllib" agent
+        # with error 1010, so the hub names itself.
+        headers={"Content-Type": "application/json", "Accept": "application/json",
+                 "User-Agent": USER_AGENT},
         method="POST",
     )
     try:

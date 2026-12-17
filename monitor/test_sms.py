@@ -136,6 +136,18 @@ class AlertSmsTests(TestCase):
         self.assertIn("Unauthenticated", error)
         self.assertNotIn("secret123", error)
 
+    def test_request_does_not_use_the_default_python_agent(self):
+        from io import BytesIO
+
+        from .sms import _post
+
+        with patch("monitor.sms.urllib.request.urlopen",
+                   return_value=BytesIO(b'{"status": 200}')) as opened:
+            _post({"api_token": "t"})
+        agent = opened.call_args[0][0].get_header("User-agent")
+        self.assertTrue(agent)
+        self.assertNotIn("Python-urllib", agent)
+
     def test_token_is_never_written_to_the_log(self):
         with patch("monitor.sms._post", side_effect=Exception("boom")):
             save_reading(self.z1, 20.0, True)
