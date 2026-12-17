@@ -169,6 +169,10 @@ class Resident(models.Model):
         help_text="Zone whose alerts this resident receives.",
     )
     receives_sms = models.BooleanField(default=True)
+    app_username = models.CharField(
+        max_length=30, blank=True, default="",
+        help_text="Set when this resident signed up in the phone app and was copied from the public site.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

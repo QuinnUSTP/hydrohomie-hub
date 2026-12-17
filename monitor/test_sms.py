@@ -123,6 +123,19 @@ class AlertSmsTests(TestCase):
         self.assertEqual(SMSLog.objects.filter(status="FAILED").count(), 2)
         self.assertIn("Invalid Token", SMSLog.objects.first().error_message)
 
+    def test_no_credits_says_so(self):
+        with api({"status": 500, "message": "Invalid api token or no load balance",
+                  "error_code": "insufficient_credits"}):
+            save_reading(self.z1, 20.0, True)
+        self.assertIn("no SMS credits", SMSLog.objects.first().error_message)
+
+    def test_refusal_without_message_shows_the_reply_but_not_the_token(self):
+        with api({"status": 401, "api_token": "secret123", "detail": "Unauthenticated"}):
+            save_reading(self.z1, 20.0, True)
+        error = SMSLog.objects.first().error_message
+        self.assertIn("Unauthenticated", error)
+        self.assertNotIn("secret123", error)
+
     def test_token_is_never_written_to_the_log(self):
         with patch("monitor.sms._post", side_effect=Exception("boom")):
             save_reading(self.z1, 20.0, True)

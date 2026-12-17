@@ -17,7 +17,7 @@
     <tbody>
       {% for r in residents %}
       <tr>
-        <td>{{ r.full_name }}</td>
+        <td>{{ r.full_name }}{% if r.app_username %} <span class="badge" title="Signed up in the phone app as {{ r.app_username }}">App</span>{% endif %}</td>
         <td>{{ r.phone_number }}</td>
         <td>{{ r.address }}</td>
         <td>{{ r.node.node_id|default:"-" }}</td>
