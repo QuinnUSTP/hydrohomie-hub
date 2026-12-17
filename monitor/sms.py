@@ -82,6 +82,21 @@ def _is_ok(reply):
     return str(reply.get("status")) in ("200", "success")
 
 
+def _refusal_text(reply):
+    """IPROG's own reason for refusing a message, without anything secret in it."""
+    if not isinstance(reply, dict):
+        return f"IPROG SMS refused the message (reply: {str(reply)[:200]})."
+    if reply.get("error_code") == "insufficient_credits":
+        return "IPROG SMS refused the message: the account has no SMS credits left. Top up and send again."
+    reason = reply.get("message") or reply.get("error") or reply.get("errors")
+    if reason:
+        code = reply.get("error_code")
+        extra = f", {code}" if code else ""
+        return f"IPROG SMS refused the message: {reason} (status {reply.get('status')}{extra})."
+    safe = {k: v for k, v in reply.items() if "token" not in str(k).lower()}
+    return f"IPROG SMS refused the message (reply: {json.dumps(safe, default=str)[:200]})."
+
+
 def send_sms(phone_number, body, resident=None, alert=None):
     """Send one SMS and ALWAYS write one SMSLog row. Never raises.
 
@@ -120,7 +135,7 @@ def send_sms(phone_number, body, resident=None, alert=None):
             payload["sms_provider"] = provider
         reply = _post(payload)
         if not _is_ok(reply):
-            raise RuntimeError(str(reply.get("message") or "IPROG SMS refused the message.")[:300])
+            raise RuntimeError(_refusal_text(reply)[:300])
     except Exception as exc:  # bad number, network error, API refusal
         # Log the error type only: never the payload, which holds the token.
         logger.error("SMS to %s failed: %s", phone_number, type(exc).__name__)

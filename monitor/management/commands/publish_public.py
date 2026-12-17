@@ -5,9 +5,11 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import close_old_connections
 from django.utils import timezone
 
-from monitor import sos_sync
+from monitor import resident_sync, sos_sync
 from monitor.models import PublishStatus
 from monitor.publisher import config_problem, publish_once
+
+RESIDENT_SYNC_SECONDS = 60
 
 
 class Command(BaseCommand):
@@ -26,6 +28,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Publishing to {settings.PUBLIC_SITE_URL} every {interval} s and checking "
                           f"for SOS requests every {tick} s. Press Ctrl+C to stop.")
         next_publish = 0.0
+        next_residents = 0.0
         last_sos = (True, "")
         try:
             while True:
@@ -55,6 +58,15 @@ class Command(BaseCommand):
                     else:
                         self.stdout.write(self.style.ERROR(f"{stamp} SOS sync FAILED: {summary['error']}"))
                     last_sos = state
+                if time.monotonic() >= next_residents:
+                    people = resident_sync.sync_once()
+                    next_residents = time.monotonic() + RESIDENT_SYNC_SECONDS
+                    if people["new"] or people["linked"]:
+                        stamp = timezone.localtime().strftime("%H:%M:%S")
+                        self.stdout.write(f"{stamp} Residents: {people['new']} new from the app, "
+                                          f"{people['linked']} linked")
+                    elif not people["ok"]:
+                        self.stdout.write(self.style.ERROR(f"Resident sync FAILED: {people['error']}"))
                 time.sleep(tick)
         except KeyboardInterrupt:
             self.stdout.write("Stopped.")
