@@ -6,7 +6,7 @@
   <a class="btn btn-primary btn-sm" href="{% url 'user-add' %}">Add user</a>
 </div>
 <p class="text-muted small">Viewer: monitoring dashboard only. Operator: also residents, announcements, thresholds, SMS log and the public site. Admin: everything, including nodes, users and settings.</p>
-<div class="table-responsive">
+<div class="table-responsive" id="live-list" data-live="5">
   <table class="table table-sm table-striped align-middle bg-white">
     <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
     <tbody>

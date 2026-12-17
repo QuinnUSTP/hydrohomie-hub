@@ -3,7 +3,7 @@
 {% block content %}
 <h1 class="h4 mb-3">Audit log</h1>
 <p class="text-muted small">Every saved change made on the dashboard. Form contents are never recorded.</p>
-<div class="table-responsive">
+<div class="table-responsive" id="live-list" data-live="5">
   <table class="table table-sm table-striped align-middle bg-white">
     <thead><tr><th>When</th><th>User</th><th>Action</th><th>Record</th></tr></thead>
     <tbody>

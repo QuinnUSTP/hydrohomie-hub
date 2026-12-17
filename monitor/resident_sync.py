@@ -74,5 +74,5 @@ def sync_once(fetch=list_residents):
             if isinstance(item, dict):
                 _handle(item, summary)
     except PublishError as exc:
-        summary.update(ok=False, error=str(exc)[:300])
+        summary.update(ok=False, error=str(exc).replace('(SOS sync)', '(resident sync)')[:300])
     return summary

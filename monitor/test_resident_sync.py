@@ -57,6 +57,7 @@ class ResidentSyncTests(TestCase):
         summary = sync_once(fetch=fail)
         self.assertFalse(summary['ok'])
         self.assertIn('404', summary['error'])
+        self.assertIn('resident sync', summary['error'])
 
     def test_phone_formats(self):
         self.assertEqual(hub_phone('09171234567'), '+639171234567')

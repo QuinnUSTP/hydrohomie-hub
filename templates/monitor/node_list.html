@@ -6,7 +6,7 @@
   {% if is_admin %}<a class="btn btn-primary btn-sm" href="{% url 'node-add' %}">Add node</a>{% endif %}
 </div>
 <p class="text-muted small">The node ID must match exactly what the sensor sends, for example node1. Readings from unknown or inactive nodes are skipped.</p>
-<div class="table-responsive">
+<div class="table-responsive" id="live-list" data-live="5">
   <table class="table table-sm table-striped align-middle bg-white">
     <thead>
       <tr><th>Node ID</th><th>Name</th><th>Location</th><th>Status</th><th>Health</th><th>Last reading</th><th>Alert threshold</th><th></th></tr>
