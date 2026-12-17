@@ -146,7 +146,10 @@ def build_snapshot(now=None):
         "phone": clean_phone(c.phone),
     } for c in center_rows if in_range(c.latitude, c.longitude)]
 
-    return {"schema": 1, "sent_at": _iso(now), "replace": ["zones", "announcements", "centers"],
+    # A hub with no public sensors (for example a second laptop without the receiver)
+    # must not tell the public site to clear the sensors another hub is publishing.
+    replace = ["zones", "announcements", "centers"] if zones else ["announcements", "centers"]
+    return {"schema": 1, "sent_at": _iso(now), "replace": replace,
             "zones": zones, "alerts": alerts, "announcements": announcements, "centers": centers}
 
 

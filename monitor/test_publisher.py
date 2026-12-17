@@ -88,6 +88,13 @@ class SnapshotTests(TestCase):
         self.assertEqual(snapshot["replace"], ["zones", "announcements", "centers"])
         self.assertRegex(snapshot["sent_at"], r"[+-]\d{2}:\d{2}$")
 
+    def test_hub_without_public_sensors_does_not_clear_the_public_zones(self):
+        SensorNode.objects.update(is_public=False)
+        snapshot = build_snapshot()
+        self.assertEqual(snapshot["zones"], [])
+        self.assertNotIn("zones", snapshot["replace"])
+        self.assertEqual(snapshot["replace"], ["announcements", "centers"])
+
     def test_no_private_data_is_ever_sent(self):
         Resident.objects.create(full_name="Maria Santos", phone_number="639170000001",
                                 address="Purok 7 hidden street", node=self.z1)
